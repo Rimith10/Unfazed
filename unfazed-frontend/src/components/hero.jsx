@@ -1,0 +1,75 @@
+import { motion, useReducedMotion } from 'motion/react'
+import { ArrowRight } from 'lucide-react'
+
+function Hero() {
+  const reduceMotion = useReducedMotion()
+
+  return (
+    <section className="relative min-h-[85vh] flex items-center overflow-hidden">
+
+      {/* Background Image */}
+      <div
+        className="absolute inset-0 bg-cover bg-[70%_center] md:bg-center"
+        style={{
+          backgroundImage: "url('/images/hero.png')"
+        }}
+      />
+
+      {/* Soft overlay */}
+      <div className="absolute inset-0 bg-gradient-to-r from-ivory/95 via-ivory/60 to-transparent md:from-ivory/75 md:via-ivory/20" />
+
+      {/* Hero Content */}
+      <div className="relative z-10 w-full max-w-7xl mx-auto px-6 py-24">
+
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1 }}
+          className="max-w-xl"
+        >
+
+          <h1 className="text-5xl md:text-7xl font-semibold text-forest leading-[1.12] tracking-tight">
+            A calmer mind
+            <br />
+            starts with a
+            <br />
+            conversation.
+          </h1>
+
+          <p className="mt-7 text-lg md:text-xl text-gray-700 max-w-md leading-relaxed">
+            Professional, compassionate therapy
+            that fits into your life.
+          </p>
+
+          <div className="flex flex-wrap items-center gap-7 mt-9">
+
+            <a
+              href="#search"
+              className="group flex items-center gap-3 bg-forest text-white px-7 py-4 rounded-full hover:bg-primary hover:-translate-y-1 transition-all duration-300"
+            >
+              Find a Therapist
+
+              <ArrowRight
+                size={20}
+                className="group-hover:translate-x-1 transition-transform"
+              />
+            </a>
+
+            <a
+              href="#therapists"
+              className="text-forest font-semibold border-b border-forest pb-1 hover:text-primary transition-colors"
+            >
+              I'm a Therapist
+            </a>
+
+          </div>
+
+        </motion.div>
+
+      </div>
+
+    </section>
+  )
+}
+
+export default Hero

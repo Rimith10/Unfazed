@@ -1,9 +1,44 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
 @import "tailwindcss";
+
+@theme {
+  --color-primary: #386658;
+  --color-forest: #203D30;
+  --color-ivory: #F8F9F5;
+  --color-sage: #DCEDE4;
+  --color-peach: #F4C9A8;
+
+  --font-heading: "Playfair Display", serif;
+  --font-body: "Plus Jakarta Sans", sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
 
 body {
   margin: 0;
-  padding: 0;
-  font-family: Arial, sans-serif;
+  font-family: "Plus Jakarta Sans", sans-serif;
   background-color: #F8F9F5;
-  color: #1F2937;
+  color: #203D30;
+}
+
+h1, h2, h3 {
+  font-family: "Playfair Display", serif;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  background-color: #DCEDE4;
+  color: #203D30;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
