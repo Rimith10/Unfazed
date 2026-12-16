@@ -1,0 +1,60 @@
+const jwt = require('jsonwebtoken')
+const Therapist = require('../models/Therapist')
+
+async function protect(req, res, next) {
+
+  try {
+
+    const token = req.cookies.unfazed_token
+
+    if (!token) {
+      return res.status(401).json({
+        success: false,
+        message: 'Please log in to continue'
+      })
+    }
+
+    const decoded = jwt.verify(
+      token,
+      process.env.JWT_SECRET,
+      { algorithms: ['HS256'] }
+    )
+
+    const therapist = await Therapist.findById(
+      decoded.id
+    )
+
+    if (
+      !therapist ||
+      !therapist.isActive ||
+      !therapist.isEmailVerified ||
+      decoded.role !== 'therapist'
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: 'Access denied'
+      })
+    }
+
+    req.therapist = therapist
+
+    next()
+
+  } catch (error) {
+
+    if (
+      error.name === 'TokenExpiredError' ||
+      error.name === 'JsonWebTokenError' ||
+      error.name === 'NotBeforeError'
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid or expired session. Please log in again.'
+      })
+    }
+
+    next(error)
+  }
+}
+
+module.exports = protect
