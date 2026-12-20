@@ -2,6 +2,7 @@ const mongoose = require('mongoose')
 
 const therapistSchema = new mongoose.Schema(
   {
+    role:{type:String,enum:['client','therapist'],default:'therapist'},
     name: {
       type: String,
       required: [true, 'Full name is required'],
@@ -38,6 +39,7 @@ const therapistSchema = new mongoose.Schema(
       match: /^[a-z0-9]+(?:-[a-z0-9]+)*$/
     },
 
+    fee:Number,services:[String],
     bio: {
       type: String,
       trim: true,

@@ -1,15 +1,17 @@
-import Navbar from './components/Navbar'
-import Hero from './components/Hero'
-import SearchBar from './components/SearchBar'
-import HowItWorks from './components/HowItWorks'
-import WhyUnfazed from './components/WhyUnfazed'
-import ForTherapists from './components/ForTherapists'
-import Wellness from './components/Wellness'
+import Navbar from './components/navbar'
+import Hero from './components/hero'
+import SearchBar from './components/searchbar'
+import HowItWorks from './components/howitworks'
+import WhyUnfazed from './components/whyunfazed'
+import ForTherapists from './components/fortherapists'
+import Wellness from './components/wellness'
 import FAQ from './components/FAQ'
-import Footer from './components/Footer'
+import Footer from './components/footer'
 import AIAssistant from './components/AIAssistant'
 
+import Portal from './Portal'
 function App() {
+ if(location.pathname!=='/')return <><Portal/><AIAssistant/></>
   return (
     <>
       <Navbar />

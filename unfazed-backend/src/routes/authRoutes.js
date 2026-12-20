@@ -8,9 +8,14 @@ const {
   logoutTherapist
 } = require('../controllers/authController')
 
+const {
+  pending,sendOTP,
+  verifyOTP
+} = require('../controllers/otpController')
+
 const router = express.Router()
 
-// Limit repeated authentication requests
+// Authentication rate limiter
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -20,6 +25,32 @@ const authLimiter = rateLimit({
   message: {
     success: false,
     message: 'Too many attempts. Please try again later.'
+  }
+})
+
+// OTP sending rate limiter
+
+const otpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many OTP requests. Try again later.'
+  }
+})
+
+// OTP verification rate limiter
+
+const verifyLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many verification attempts.'
   }
 })
 
@@ -49,21 +80,36 @@ const registerValidation = [
 
 ]
 
+const account=rateLimit({windowMs:900000,limit:12,keyGenerator:r=>r.pending?.email||String(r.body?.email).trim().toLowerCase(),message:{message:'Account request limit reached. Try later.'}})
 // Authentication routes
 
 router.post(
   '/register',
-  authLimiter,
+  authLimiter, account,
   registerValidation,
   registerTherapist
 )
 
 router.post(
   '/login',
-  authLimiter,
+  authLimiter, account,
   loginTherapist
 )
 
 router.post('/logout', logoutTherapist)
+
+// OTP routes
+
+router.post(
+  '/send-otp',
+  otpLimiter,pending,account,
+  sendOTP
+)
+
+router.post(
+  '/verify-otp',
+  verifyLimiter,pending,account,
+  verifyOTP
+)
 
 module.exports = router

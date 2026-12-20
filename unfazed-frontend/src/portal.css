@@ -1,0 +1,17 @@
+.portal{max-width:1120px;margin:auto;padding:24px 5% 140px;overflow-wrap:anywhere}
+.portal nav,.portal .row{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
+.portal nav a:first-child{font: bold 26px 'Playfair Display',serif;margin-right:auto}
+.portal a{color:#386658;text-decoration:underline;text-underline-offset:4px}
+.portal section,.portal article{background:white;padding:clamp(16px,3vw,36px);border-radius:24px;margin:20px 0;border:1px solid #dce7da;min-width:0}
+.portal article{background:#f3f7ef}
+.portal h1{font-size:clamp(30px,5vw,52px)}
+.portal h2{font-size:26px}
+.portal p,.portal h2{margin:10px 0;white-space:pre-wrap}
+.portal label{display:block;font-size:14px;margin:14px 0}
+.portal :is(input,textarea,select){display:block;width:100%;min-width:0;padding:12px;border:1px solid #95b5a4;background:white;border-radius:12px;margin:6px 0}
+.portal input[type=checkbox]{display:inline;width:auto;margin-right:10px}
+.portal button{background:#203d30;color:white;border-radius:28px;padding:11px 19px;margin:4px}
+.portal button:hover{background:#386658}
+.portal button:disabled{opacity:.55}
+.portal .gridbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px}
+.portal [role=status]{color:#903b20}

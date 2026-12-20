@@ -1,4 +1,4 @@
-const Therapist = require('../models/Therapist')
+const Therapist = require('../models/therapist')
 const generateSlug = require('../utils/generateSlug')
 const bcrypt = require('bcryptjs')
 const jwt = require('jsonwebtoken')
@@ -22,6 +22,7 @@ async function registerTherapist(req, res) {
       })
     }
 
+    if(!['therapist','client'].includes(req.body.role||'therapist')) return res.sendStatus(400)
     const { name, email, password } = req.body
 
     if (
@@ -76,24 +77,14 @@ async function registerTherapist(req, res) {
     // Create account
 
     const therapist = await Therapist.create({
-      name: name.trim(),
+      name: name.trim(), role:req.body.role||'therapist',
       email: normalizedEmail,
       password_hash: hashedPassword,
       slug,
       isEmailVerified: false
     })
 
-    return res.status(201).json({
-      success: true,
-      message: 'Account created. Email verification is pending.',
-      therapist: {
-        id: therapist._id,
-        name: therapist.name,
-        email: therapist.email,
-        slug: therapist.slug,
-        isEmailVerified: therapist.isEmailVerified
-      }
-    })
+    return begin(therapist,req,res)
 
   } catch (error) {
 
@@ -168,10 +159,7 @@ async function loginTherapist(req, res) {
     // Require email verification
 
     if (!therapist.isEmailVerified) {
-      return res.status(403).json({
-        success: false,
-        message: 'Please verify your email before logging in'
-      })
+      return begin(therapist,req,res)
     }
 
     // Generate authentication token
@@ -179,7 +167,7 @@ async function loginTherapist(req, res) {
     const token = jwt.sign(
       {
         id: therapist._id.toString(),
-        role: 'therapist'
+        role: therapist.role
       },
       process.env.JWT_SECRET,
       {
@@ -221,7 +209,14 @@ async function loginTherapist(req, res) {
 
 // Logout therapist
 
+function begin(user,req,res){
+ const ticket=jwt.sign({pending:user.id},process.env.JWT_SECRET,{expiresIn:'30m'})
+ res.cookie('pending',ticket,{httpOnly:true,sameSite:'strict',secure:process.env.NODE_ENV==='production',maxAge:1800000})
+ req.pending=user
+ return require('./otpController').sendOTP(req,res)
+}
 function logoutTherapist(req, res) {
+  res.clearCookie('pending')
 
   res.clearCookie('unfazed_token', {
     httpOnly: true,

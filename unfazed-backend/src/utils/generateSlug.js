@@ -1,4 +1,4 @@
-const Therapist = require('../models/Therapist')
+const Therapist = require('../models/therapist')
 const crypto = require('crypto')
 
 async function generateSlug(name) {
@@ -16,7 +16,7 @@ async function generateSlug(name) {
   }
 
   const reservedSlugs = [
-    'admin',
+    'admin','verify','portal','assets','socket-io',
     'api',
     'login',
     'signup',

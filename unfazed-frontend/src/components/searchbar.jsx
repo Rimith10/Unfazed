@@ -5,7 +5,7 @@ function SearchBar() {
   const reduceMotion = useReducedMotion()
 
   return (
-    <motion.section
+    <motion.form action="/search"
       id="search"
       initial={reduceMotion ? false : { opacity: 0, y: 25 }}
       animate={{ opacity: 1, y: 0 }}
@@ -19,7 +19,7 @@ function SearchBar() {
         <div className="flex items-center gap-3 px-4">
           <Globe size={22} className="text-primary" />
 
-          <select
+          <select name="language" defaultValue={new URLSearchParams(location.search).get("language")||""}
             aria-label="Language"
             className="bg-transparent w-full cursor-pointer text-forest font-medium"
           >
@@ -36,15 +36,15 @@ function SearchBar() {
         <div className="flex items-center gap-3 px-4 md:border-l border-gray-200">
           <Wallet size={22} className="text-primary" />
 
-          <select
+          <select name="fee" defaultValue={new URLSearchParams(location.search).get("fee")||""}
             aria-label="Session fee"
             className="bg-transparent w-full cursor-pointer text-forest font-medium"
           >
             <option value="">Session Fee</option>
-            <option>Under ₹500</option>
-            <option>₹500 - ₹1000</option>
-            <option>₹1000 - ₹2000</option>
-            <option>Above ₹2000</option>
+            <option value="1">Under ₹500</option>
+            <option value="2">₹500 - ₹999</option>
+            <option value="3">₹1000 - ₹2000</option>
+            <option value="4">Above ₹2000</option>
           </select>
         </div>
 
@@ -52,7 +52,7 @@ function SearchBar() {
         <div className="flex items-center gap-3 px-4 md:border-l border-gray-200">
           <Calendar size={22} className="text-primary" />
 
-          <select
+          <select name="when" defaultValue={new URLSearchParams(location.search).get("when")||""}
             aria-label="Availability"
             className="bg-transparent w-full cursor-pointer text-forest font-medium"
           >
@@ -66,7 +66,7 @@ function SearchBar() {
 
         {/* Search Button */}
         <button
-          disabled
+          type="submit"
           className="flex items-center justify-center gap-3 bg-forest text-white rounded-full px-6 py-4 font-medium transition-all duration-300 disabled:cursor-not-allowed"
         >
           <Search size={20} />
@@ -75,7 +75,7 @@ function SearchBar() {
 
       </div>
 
-    </motion.section>
+    </motion.form>
   )
 }
 

@@ -8,7 +8,7 @@ function Navbar() {
     { name: 'Find a Therapist', href: '#search' },
     { name: 'How It Works', href: '#how-it-works' },
     { name: 'For Therapists', href: '#therapists' },
-    { name: 'Pricing', href: '#pricing' },
+    { name: 'Pricing', href: '/pricing' },
   ]
 
   return (
@@ -38,11 +38,11 @@ function Navbar() {
         </div>
 
         <div className="hidden lg:flex items-center gap-6">
-          <button className="font-medium text-sm">
+          <button onClick={()=>location.assign("/login")} className="font-medium text-sm">
             Log in
           </button>
 
-          <button className="bg-forest text-white px-6 py-3 rounded-full hover:bg-primary hover:-translate-y-1 transition-all duration-300">
+          <button onClick={()=>location.assign("/register")} className="bg-forest text-white px-6 py-3 rounded-full hover:bg-primary hover:-translate-y-1 transition-all duration-300">
             Get Started
           </button>
         </div>
@@ -70,7 +70,7 @@ function Navbar() {
             </a>
           ))}
 
-          <button className="bg-forest text-white py-3 rounded-full">
+          <a href='/login'>Log in</a><button onClick={()=>location.assign("/register")} className="bg-forest text-white py-3 rounded-full">
             Get Started
           </button>
         </div>

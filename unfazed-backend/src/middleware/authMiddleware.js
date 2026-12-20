@@ -1,5 +1,5 @@
 const jwt = require('jsonwebtoken')
-const Therapist = require('../models/Therapist')
+const Therapist = require('../models/therapist')
 
 async function protect(req, res, next) {
 
@@ -28,7 +28,7 @@ async function protect(req, res, next) {
       !therapist ||
       !therapist.isActive ||
       !therapist.isEmailVerified ||
-      decoded.role !== 'therapist'
+      decoded.role !== therapist.role
     ) {
       return res.status(401).json({
         success: false,

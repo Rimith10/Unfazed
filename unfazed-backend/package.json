@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test":"node journey.test.js","demo":"node sandbox.js","seed":"node sandbox.js --mongo",
     "dev": "node --watch server.js",
     "start": "node server.js"
   },
@@ -14,6 +14,7 @@
   "type": "commonjs",
   "dependencies": {
     "bcryptjs": "^3.0.3",
+    "cookie": "^2.0.2",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
@@ -22,7 +23,16 @@
     "express-validator": "^7.3.2",
     "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.3",
+    "luxon": "^3.7.2",
     "mongoose": "^9.13.6",
-    "nodemailer": "^10.6.7"
+    "nodemailer": "^10.6.7",
+    "pdfkit": "^0.21.0",
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "mingo": "^7.2.8",
+    "mongodb-memory-server-core": "^12.1.0",
+    "prettier": "^3.10.3",
+    "supertest": "^7.3.2"
   }
 }

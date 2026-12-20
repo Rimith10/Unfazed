@@ -57,6 +57,11 @@ app.get('/api/health', (req, res) => {
   })
 })
 
+app.use((req,res,next)=>{
+ res.set('Cache-Control','no-store')
+ if(req.method!=='GET' && (req.headers.origin!==process.env.FRONTEND_URL || !req.is('application/json') || req.get('X-Unfazed')!=='1'))return res.status(403).json({message:'Request origin or header rejected'})
+ next()
+})
 // Authentication APIs
 
 app.use('/api/auth', authRoutes)
@@ -68,7 +73,7 @@ app.get('/api/auth/me', protect, (req, res) => {
   res.status(200).json({
     success: true,
     therapist: {
-      id: req.therapist._id,
+      profile:req.therapist.role==='therapist'?req.therapist:undefined,role:req.therapist.role,id: req.therapist._id,
       name: req.therapist.name,
       email: req.therapist.email,
       slug: req.therapist.slug,
@@ -77,6 +82,7 @@ app.get('/api/auth/me', protect, (req, res) => {
   })
 })
 
+app.use('/api',require('./practice').router)
 // Unknown routes
 
 app.use((req, res) => {
@@ -90,7 +96,9 @@ app.use((req, res) => {
 
 app.use((err, req, res, next) => {
 
-  console.error(err.name)
+  if(err.public)return res.status(err.status).json({message:err.message})
+ if(err.name==='VersionError'||err.code===11000)return res.status(409).json({message:'Details changed. Refresh and retry.'})
+ console.error(err.name)
 
   const status = err.status || 500
 

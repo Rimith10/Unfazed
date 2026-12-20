@@ -246,7 +246,7 @@ function ForTherapists() {
           </p>
 
           <a
-            href="#dashboard-preview"
+            href="/dashboard"
             className="group inline-flex items-center gap-3 bg-forest text-white rounded-full px-7 py-4 mt-9 hover:bg-primary motion-safe:hover:-translate-y-1 transition-all duration-300"
           >
             Explore Dashboard

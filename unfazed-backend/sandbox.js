@@ -1,0 +1,58 @@
+// Offline demo only. Keep Mongoose validation and version checks, replace driver calls.
+const mongoose=require('mongoose')
+const {find,update,aggregate}=require('mingo')
+const {serialize,deserialize}=mongoose.mongo.BSON
+const clone=x=>deserialize(serialize({x})).x
+function memory(Model){
+ const rows=[],keys=Model.schema.indexes().filter(([,o])=>o.unique).map(([k])=>Object.keys(k)[0])
+ const match=q=>find(rows,q).all()
+ function add(row){
+ if(['_id',...keys].some(k=>rows.some(r=>String(r[k])===String(row[k]))))throw Object.assign(Error('Duplicate'),{code:11000})
+ rows.push(row)
+ }
+ function change(q,u,o={}){
+ let r=match(q)[0]
+ if(!r&&o.upsert){
+ r={...u.$setOnInsert}
+ for(const [k,v] of Object.entries(q))if(typeof v!=='object'||v instanceof mongoose.Types.ObjectId)r[k]=v
+ r._id??=new mongoose.Types.ObjectId()
+ update(r,clone(u.$set?{$set:u.$set}:{}))
+ add(r)
+ }else if(r){const changes=clone(u);delete changes.$setOnInsert;update(r,changes)}
+ return r?clone(r):null
+ }
+ Object.assign(Model.collection,{
+ async insertOne(row){add(clone(row));return {insertedId:row._id}},
+ async findOne(q,o){return this.find(q,o).toArray()[0]||null},
+ find(q,o={}){let c=find(rows,q,o.projection);if(o.sort)c=c.sort(o.sort);return {toArray:()=>clone(c.all())}},
+ async updateOne(...args){const count=+!!change(...args);return {matchedCount:count,modifiedCount:count}},
+ async findOneAndUpdate(...args){return change(...args)},
+ async findOneAndDelete(q){const r=match(q)[0];if(r)rows.splice(rows.indexOf(r),1);return r||null},
+ async deleteOne(q){return {deletedCount:+!!await this.findOneAndDelete(q)}},
+ aggregate(p){return {toArray:()=>aggregate(clone(rows),p)}}
+ })
+}
+async function start(real=false){
+ const random=()=>require('crypto').randomBytes(32).toString('hex')
+ Object.assign(process.env,{NODE_ENV:'test',JWT_SECRET:random(),OTP_SECRET:random(),FRONTEND_URL:'http://localhost:5173'})
+ const app=require('./src/app')
+ app.locals.demo=true
+ let db
+ if(real){
+ db=await require('mongodb-memory-server-core').MongoMemoryServer.create({binary:{version:'8.0.12'}})
+ await mongoose.connect(db.getUri('unfazed_test'))
+ await Promise.all(Object.values(mongoose.models).map(m=>m.init()))
+ }else Object.values(mongoose.models).forEach(memory)
+ return {app,close:async()=>{if(db){await mongoose.disconnect();await db.stop()}}}
+}
+async function seed(){
+ if(process.env.NODE_ENV!=='test'||mongoose.connection.readyState&&mongoose.connection.name!=='unfazed_test')throw Error('Test database only')
+ const {User}=require('./src/practice')
+ for(const [i,fee] of [499,500,1000,2000,2100].entries()){
+ const slug='demo-'+i
+ if(await User.exists({slug}))continue
+ await User.create({slug,name:['Mira Sen','Ravi Das','Isha Rao','Asha Mehta','Dev Kumar'][i],fee,email:slug+'@example.test',password_hash:await require('bcryptjs').hash(require('crypto').randomUUID(),10),isEmailVerified:true,isProfileComplete:true,languages:[i===4?'Tamil':'English','Hindi'],services:['Individual consultation'],specializations:['Life transitions'],qualification:'Fictional practice',bio:'Sample listing for booking practice.'})
+ }
+}
+module.exports={start,seed}
+if(require.main===module)start(process.argv.includes('--mongo')).then(async({app})=>{await seed();app.listen(5000,'localhost',()=>console.log('Local demo ready'))})
