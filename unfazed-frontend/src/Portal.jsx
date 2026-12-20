@@ -1,5 +1,5 @@
 import {useState,useEffect} from 'react'
-import {api} from './api'
+import {api,base} from './api'
 import SearchBar from './components/searchbar'
 import './portal.css'
 const path=location.pathname.slice(1)
@@ -57,7 +57,7 @@ function Booking({p,user}){
  if(!day)return <p>No available slots in the next six weeks.</p>
  return <><h2>{p.duration} minutes · {Intl.DateTimeFormat().resolvedOptions().timeZone}</h2>
  <div className="gridbox">{Object.keys(days).map(d=><button key={d} aria-pressed={day===d} onClick={()=>choose(d)}>{d}</button>)}</div>
- {user?.role==='client'?<Form label="Confirm booking" save={async d=>{await api('/book',{...d,slug:p.slug});location.assign('/dashboard')}}>
+ {user?.role==='client'?<Form label="Confirm booking" save={async d=>{await api('/book',{...d,slug:p.slug});location.assign('/dashboard#billing')}}>
  <label>Time<select key={day} name="time">{days[day].map(t=><option key={t} value={t}>{local(t)}</option>)}</select></label>
  <details open><summary>First visit intake · skip on return visits</summary>
  <label>Age<input name="age" type="number" min="18" max="120"/></label><label>City<input name="city"/></label>
@@ -65,6 +65,19 @@ function Booking({p,user}){
  <label><input type="checkbox" name="consent"/>I consent to sharing this fictional intake with this practice for the demo (v1).</label></details>
  <label>Service<select name="service">{p.services.map(s=><option key={s}>{s}</option>)}</select></label>
  </Form>:<><p>{days[day].map(local).join(' · ')}</p><a href="/login">Log in as a client to book</a></>}</>
+}
+function Checkout({s,p}){
+ if(s.payment||s.status!=='confirmed')return null
+ const pending=p.payments.find(x=>x.session===s._id&&x.status==='pending')
+ return <Form label={p.demo?'Simulate payment / use credit':'Continue to test checkout'} save={async d=>{
+ const r=await api('/checkout',{id:s._id,...d})
+ if(r.paid)return reload()
+ if(!window.Razorpay)await new Promise((ok,no)=>{const tag=document.createElement('script');tag.src='https://checkout.razorpay.com/v1/checkout.js';tag.onload=ok;tag.onerror=()=>no(Error('Checkout unavailable'));document.head.append(tag)})
+ new window.Razorpay({...r,name:'Unfazed · Test',handler:()=>reload()}).open()
+ return 'Awaiting signed payment confirmation. Refresh after checkout.'
+ }}>
+ <label>Advance payment · packages valid 90 days<select name="units">{(pending?[pending.units]:p.sizes).map(n=><option value={n} key={n}>{n} × ₹{s.fee} = ₹{s.fee*n}</option>)}</select></label>
+ <label>Or redeem an existing package<select name="credit"><option value="">New payment</option>{p.payments.filter(x=>x.left&&x.rate===s.fee&&Date.parse(x.expiry)>s.time).map(x=><option key={x._id} value={x._id}>{x.left} left · {local(x.expiry)}</option>)}</select></label></Form>
 }
 function Clients({p}){
  const [query,set]=useState(''),[order,sort]=useState('name')
@@ -76,7 +89,7 @@ function Clients({p}){
  {!rows.length?'No matching clients':<div style={{overflowX:'auto'}}><table style={{width:'100%',textAlign:'left'}}><thead><tr><th>Name</th><th>Last session</th><th>Status</th><th>Tags</th></tr></thead><tbody>{rows.map(c=><tr key={c.client}><td><a href={'#c'+c.client}>{c.name}</a></td><td>{c.last?local(c.last):'—'}</td><td>{c.status}</td><td>{c.tags}</td></tr>)}</tbody></table></div>}
  {rows.map(c=><article key={c.client} id={'c'+c.client}><h2>{c.name}</h2><p>{c.city} · Age {c.age}</p><p>Concern · {c.concern}</p><p>History · {c.history}</p><small>Consent {c.consentVersion} · {local(c.consentAt)}</small>
  <Form label="Update client" save={async d=>{await api('/client',{...d,client:c.client});reload()}}><label>Tags<input name="tags" defaultValue={c.tags}/></label><label>Status<select name="status" defaultValue={c.status}><option>active</option><option>archived</option></select></label></Form>
- {c.historyRows.map(s=><p key={s._id}>{local(s.time)} · {s.status} · ₹{s.fee}</p>)}</article>)}</section>
+ {c.historyRows.map(s=><p key={s._id}>{local(s.time)} · {s.status} · ₹{s.fee} · {s.payment?'Paid':'Unpaid'}</p>)}</article>)}</section>
 }
 function Desk({user}){
  const [rows,set]=useState(),[err,fail]=useState('')
@@ -84,7 +97,9 @@ function Desk({user}){
  if(!rows)return err||'Loading…'
  return <>{!rows.length&&<p>No appointments yet. <a href="/#search">Browse therapists</a></p>}{rows.map(p=><div key={p.slug}>
  {user.profile&&<><Hours p={p}/><Clients p={p}/></>}<section><h2>{p.owner} · Appointments</h2>{!p.sessions.length&&'No bookings yet.'}{p.sessions.map(s=><article key={s._id}>{s.name} · {local(s.time)} · {s.service} · {s.status} · ₹{s.fee}
- {user.profile&&s.status==='confirmed'&&<Form label="Update session" save={async d=>{await api('/outcome',{...d,id:s._id});reload()}}><label>Outcome<select name="status" required defaultValue=""><option value="">Choose outcome</option><option>completed</option><option>no-show</option><option>cancelled</option></select></label></Form>}</article>)}</section></div>)}</>
+ {s.payment?' · Paid':!user.profile?<Checkout s={s} p={p}/>:' · Unpaid'}
+ {user.profile&&s.status==='confirmed'&&<Form label="Update session" save={async d=>{await api('/outcome',{...d,id:s._id});reload()}}><label>Outcome<select name="status" required defaultValue=""><option value="">Choose outcome</option><option>completed</option><option>no-show</option><option>cancelled</option></select></label></Form>}</article>)}</section><section><h2 id='billing'>Billing & packages</h2>{!p.payments.length&&'No payments yet.'}{p.payments.map(x=><article key={x._id}>{x.simulation?'Simulation':'Test'} · {x.status} · ₹{x.amount/100} · {x.units} sessions
+ {x.paidAt&&x.status==='paid'&&<p>{x.left} credits left until {local(x.expiry)} · <a href={base+'/invoice/'+x._id}>Download invoice</a></p>}</article>)}</section></div>)}</>
 }
 function Directory({user}){
  const search=path==='search'

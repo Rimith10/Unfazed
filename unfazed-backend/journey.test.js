@@ -36,6 +36,12 @@ test('Unfazed journey',async t=>{
  assert.deepEqual((await Promise.all([book(),book()])).map(r=>r.status).sort(),[200,409])
  assert(!(await profile()).times.includes(time))
  assert.equal((await c.get('/api/desk')).body[0].sessions.length,1)
+ const desk=async()=> (await c.get('/api/desk').expect(200)).body[0]
+ const id=(await desk()).sessions[0]._id
+ await c.post('/api/checkout').send({id,units:3}).expect(200)
+ const pay=(await desk()).payments[0]
+ assert.equal(pay.left,2)
+ await c.get('/api/invoice/'+pay._id).expect('Content-Type',/pdf/).expect(200)
  await post('logout',{}).expect(200)
  await a.get(auth+'me').expect(401)
 })

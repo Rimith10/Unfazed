@@ -22,6 +22,7 @@ app.use(
   })
 )
 
+app.post('/api/webhook',express.raw({type:'application/json'}),require('./services/payments').webhook(require('./practice').Practice))
 // Middleware
 
 app.use(express.json({ limit: '100kb' }))

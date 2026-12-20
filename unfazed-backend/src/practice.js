@@ -7,8 +7,9 @@ function text(s,max=100){check(typeof s==='string'&&s.trim()&&s.length<=max);ret
 function fields(s,max){return [...new Set(text(s,500).split(',').map(v=>text(v,max)))]}
 const {slots,matches,parse}=require('./schedule')
 const Client={client:String,name:String,age:Number,city:String,concern:String,history:String,consentAt:Date,consentVersion:String,tags:String,status:String}
-const Session={client:String,name:String,service:String,fee:Number,time:Number,duration:Number,buffer:Number,status:String}
-const Practice=mongoose.model('Practice',new mongoose.Schema({_id:mongoose.Schema.Types.ObjectId,hours:Object,clients:[Client],sessions:[Session]},{minimize:false,optimisticConcurrency:true}))
+const billing=require('./services/payments')
+const Session={payment:String,client:String,name:String,service:String,fee:Number,time:Number,duration:Number,buffer:Number,status:String}
+const Practice=mongoose.model('Practice',new mongoose.Schema({_id:mongoose.Schema.Types.ObjectId,hours:Object,payments:[billing.Payment],clients:[Client],sessions:[Session]},{minimize:false,optimisticConcurrency:true}))
 const published={isActive:true,isEmailVerified:true,isProfileComplete:true,role:'therapist'}
 const visible='name qualification bio specializations languages fee services slug -_id'
 router.get('/profiles',async(req,res)=>{
@@ -63,7 +64,7 @@ router.get('/desk',async({user},res)=>{
  for(const p of practices){
  const owner=await User.findById(p.id)
  const mine=s=>therapist||s.client===user.id
- rows.push({slug:owner.slug,owner:owner.name,...(therapist?{hours:p.hours,times:slots(p)}:{}),clients:therapist?p.clients:[],sessions:p.sessions.filter(mine)})
+ rows.push({slug:owner.slug,owner:owner.name,...(therapist?{hours:p.hours,times:slots(p)}:{}),sizes:billing.config.sizes,demo:!!res.app.locals.demo,payments:p.payments.filter(mine),clients:therapist?p.clients:[],sessions:p.sessions.filter(mine)})
  }
  res.json(rows)
 })
@@ -96,5 +97,37 @@ router.post('/outcome',async({user,body:d},res)=>{
  check(s&&s.status==='confirmed'&&['cancelled','completed','no-show'].includes(d.status),'Invalid appointment')
  check(d.status==='cancelled'||s.time<=Date.now(),'Session has not started yet')
  s.status=d.status;await p.save();res.json({})
+})
+router.post('/checkout',async(req,res)=>{
+ const {user,body:d}=req
+ check(user.role==='client','Client only',403)
+ const p=await Practice.findOne({'sessions._id':text(d.id)})
+ const s=p?.sessions.id(d.id)
+ check(s&&s.client===user.id&&s.status==='confirmed'&&!s.payment,'Unavailable appointment',403)
+ const units=+d.units
+ if(d.credit){
+ const credit=p.payments.id(text(d.credit))
+ check(credit&&credit.client===user.id&&credit.status==='paid'&&credit.left>0&&credit.expiry>Date.now()&&credit.expiry>s.time&&credit.rate===s.fee,'Credit expired or unavailable')
+ credit.left--;s.payment=credit.order
+ await p.save();return res.json({paid:true})
+ }
+ check(billing.config.sizes.includes(units))
+ let pay=p.payments.find(x=>x.session===s.id&&x.status==='pending')
+ if(!pay){
+ const amount=s.fee*units*100,platformFee=Math.round(amount*billing.config.feePercent/100)
+ const simulation=!!req.app.locals.demo
+ const order=await billing.order(amount,simulation)
+ p.payments.push({client:user.id,session:s.id,order,status:'pending',amount,rate:s.fee,units,platformFee,net:amount-platformFee,simulation})
+ pay=p.payments.at(-1)
+ if(simulation)billing.settle(p,pay,order)
+ await p.save()
+ }
+ res.json({paid:pay.status==='paid',order_id:pay.order,key:pay.simulation?undefined:process.env.RAZORPAY_KEY_ID,amount:pay.amount,currency:billing.config.currency})
+})
+router.get('/invoice/:id',async({user,params},res)=>{
+ const p=await Practice.findOne({'payments._id':params.id})
+ const pay=p?.payments.id(params.id)
+ check(pay&&pay.status==='paid'&&(user.id===p.id||user.id===pay.client),'Invoice unavailable',403)
+ billing.invoice(res,pay,(await User.findById(p.id)).name,(await User.findById(pay.client)).name)
 })
 module.exports={router,Practice,User,check,text}
