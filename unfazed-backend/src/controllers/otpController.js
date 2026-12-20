@@ -27,7 +27,7 @@ async function sendOTP(req, res) {
 
   try {
 
-    const { email, password } = req.body || {}
+    
 
     const therapist = req.pending
 
@@ -85,6 +85,7 @@ async function sendOTP(req, res) {
 
     try {
 
+      if(req.app.locals.failMail)throw Error('Delivery failed')
       if(!req.app.locals.demo) await sendOTPEmail(therapist.email, otp)
 
     } catch (error) {
@@ -121,7 +122,7 @@ async function verifyOTP(req, res) {
 
   try {
 
-    const { email, password, otp } = req.body || {}
+    const { otp } = req.body || {}
 
     if (
       typeof otp !== 'string' ||

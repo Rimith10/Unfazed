@@ -35,11 +35,15 @@ function memory(Model){
 async function start(real=false){
  const random=()=>require('crypto').randomBytes(32).toString('hex')
  Object.assign(process.env,{NODE_ENV:'test',JWT_SECRET:random(),OTP_SECRET:random(),FRONTEND_URL:'http://localhost:5173'})
+ for(const k of ['RAZORPAY_KEY_ID','RAZORPAY_KEY_SECRET','RAZORPAY_WEBHOOK_SECRET','EMAIL_PASS','EMAIL_USER','MONGO_URI'])delete process.env[k]
  const app=require('./src/app')
  app.locals.demo=true
  let db
  if(real){
- db=await require('mongodb-memory-server-core').MongoMemoryServer.create({binary:{version:'8.0.12'}})
+ const cached=require('path').join(require('os').homedir(),'.cache','mongodb-binaries','unfazed-mongod-8.0.12.exe')
+ const binary={version:'8.0.12'}
+ if(process.platform==='win32'&&require('fs').existsSync(cached))binary.systemBinary=cached
+ db=await require('mongodb-memory-server-core').MongoMemoryServer.create({binary})
  await mongoose.connect(db.getUri('unfazed_test'))
  await Promise.all(Object.values(mongoose.models).map(m=>m.init()))
  }else Object.values(mongoose.models).forEach(memory)
