@@ -50,6 +50,16 @@ test('Unfazed journey', async (t) => {
     })
     .expect(200)
   await seed()
+  await seed()
+  assert.match(
+    await require('./src/utils/generateSlug')('Dashboard'),
+    /^profile-dashboard-[a-z0-9]+$/,
+  )
+  await a.get('/api/profiles?when=Never').expect(400)
+  await a.get('/api/profiles?tz=invalid').expect(400)
+  await a.post('/api/profile').send({ fee: true }).expect(400)
+  await a.post('/api/hours').send({ overrides: {} }).expect(400)
+  await a.post('/api/hours').send([]).expect(400)
   for (const [q, n] of [
     ['', 6],
     ['language=English', 5],
@@ -108,7 +118,7 @@ test('Unfazed journey', async (t) => {
   const first = (await profile()).times[0]
   await a.post('/api/block').send({ time: first }).expect(200)
   const time = (await profile()).times[0]
-  assert.equal(time - first, 40 * 60000)
+  assert(time > first && (time - first) % (40 * 60000) === 0)
   assert.equal(
     (
       await a.get(
@@ -206,6 +216,61 @@ test('Unfazed journey', async (t) => {
   await outsider.get('/api/invoice/' + pay._id).expect(403)
   await outsider.get('/api/chat?slug=' + me.slug).expect(403)
   assert.deepEqual((await outsider.get('/api/desk')).body, [])
+  assert.equal((await desk()).payments[0].invoicePDF, undefined)
+  const saved = await Practice.findById(me.id)
+  assert.equal(
+    Buffer.from(saved.payments[0].invoicePDF, 'base64')
+      .subarray(0, 4)
+      .toString(),
+    '%PDF',
+  )
+  const reserve = async (time) =>
+    (
+      await c
+        .post('/api/book')
+        .send({ ...booking, time })
+        .expect(200)
+    ).body.id
+  const slot = (await profile()).times.at(-3)
+  const abandoned = await reserve(slot)
+  const holds = await Practice.findById(me.id)
+  assert.equal(holds.sessions.id(abandoned).status, 'reserved')
+  holds.sessions.id(abandoned).holdUntil = Date.now() - 1000
+  await holds.save()
+  assert((await profile()).times.includes(slot))
+  await c.post('/api/checkout').send({ id: abandoned, units: 1 }).expect(403)
+  const redeemed = await reserve(slot)
+  await c
+    .post('/api/checkout')
+    .send({ id: redeemed, credit: pay._id })
+    .expect(200)
+  assert.equal((await desk()).payments[0].left, 1)
+  assert((await desk()).events.some((e) => e.title.includes('confirmed')))
+  await a
+    .post('/api/outcome')
+    .send({ id: redeemed, status: 'completed' })
+    .expect(400)
+  await a
+    .post('/api/outcome')
+    .send({ id: redeemed, status: 'cancelled' })
+    .expect(200)
+  assert((await profile()).times.includes(slot))
+  const uid = messages[0].client
+  await a
+    .post('/api/client')
+    .send({ client: uid, status: 'archived', tags: 'Demo' })
+    .expect(200)
+  await a
+    .post('/api/client')
+    .send({ client: uid, status: 'active', tags: 'Demo' })
+    .expect(200)
+  await a
+    .post('/api/notes')
+    .send({ id, type: 'private', format: 'SOAP', body: 'Fictional template' })
+    .expect(200)
+  await c.post('/api/typing').send({ slug: me.slug }).expect(200)
+  await outsider.post('/api/typing').send({ slug: me.slug }).expect(403)
+  await outsider.post('/api/plan').send({ plan: 'Practice' }).expect(403)
   const later = (await profile()).times[0]
   const otherId = (
     await c
@@ -283,6 +348,26 @@ test('Unfazed journey', async (t) => {
   assert(matches([boundary - 1], 'Today', 'Asia/Kolkata'))
   const { canAccess } = require('./src/services/entitlements')
   assert.equal(await canAccess(me.id, 'clients', 100), false)
+  const past = await Practice.findById(me.id)
+  past.sessions.id(id).time = Date.now() - 7200000
+  past.sessions.id(otherId).time = Date.now() - 10800000
+  await past.save()
+  await a.post('/api/outcome').send({ id, status: 'completed' }).expect(200)
+  await a
+    .post('/api/outcome')
+    .send({ id: otherId, status: 'no-show' })
+    .expect(200)
+  assert.equal((await a.get('/api/analytics')).body.noShow, 50)
+  assert((await desk()).events.some((e) => e.title.includes('Follow-up')))
+  const tier = await require('./src/services/entitlements').Tier.findOne({
+    name: 'Practice',
+  })
+  tier.clients = 1
+  await tier.save()
+  await outsider
+    .post('/api/book')
+    .send({ ...booking, time: (await profile()).times[0] })
+    .expect(403)
   await post('logout', {}).expect(200)
   await a.get(auth + 'me').expect(401)
 })

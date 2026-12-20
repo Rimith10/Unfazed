@@ -16,6 +16,7 @@ const Payment = {
   expiry: Date,
   paidAt: Date,
   simulation: Boolean,
+  invoicePDF: String,
 }
 function configured() {
   const {
@@ -49,24 +50,38 @@ async function order(amount, demo) {
   if (!r.ok || !data.id) throw Error('Order failed')
   return data.id
 }
-function settle(p, pay, id) {
+async function settle(p, pay, id) {
   if (pay.status !== 'pending') return
   const s = p.sessions.id(pay.session)
   pay.transaction = id
   pay.paidAt = new Date()
-  if (s.status === 'cancelled' || s.payment) {
+  if (
+    !s ||
+    require('../schedule').expired(s) ||
+    s.status === 'cancelled' ||
+    s.payment
+  ) {
     pay.status = 'review'
     return
   }
   pay.status = 'paid'
   pay.left = pay.units - 1
   pay.expiry = new Date(Date.now() + config.validDays * 86400000)
-  s.payment = pay.order
+  confirm(p, s, pay.order)
+  const owner = await require('../models/therapist').findById(p.id)
+  pay.invoicePDF = (await invoice(pay, owner.name, s.name)).toString('base64')
   require('./notifications').notify(
     p,
     s,
     'Payment recorded · ' + (pay.simulation ? 'simulation' : 'test'),
   )
+}
+function confirm(p, s, order) {
+  s.payment = order
+  if (s.status === 'reserved') {
+    s.status = 'confirmed'
+    require('./notifications').booked(p, s)
+  }
 }
 function webhook(Practice) {
   return async (req, res) => {
@@ -99,21 +114,20 @@ function webhook(Practice) {
     )
       return res.sendStatus(400)
     if (pay.status === 'pending') {
-      settle(p, pay, e.id)
+      await settle(p, pay, e.id)
       await p.save()
     }
     res.sendStatus(204)
   }
 }
-function invoice(res, pay, owner, client) {
+function invoice(pay, owner, client) {
   const pdf = new PDF({ margin: 56 })
-  res
-    .set(
-      'Content-Disposition',
-      'attachment; filename="Unfazed-' + pay.id + '.pdf"',
-    )
-    .type('application/pdf')
-  pdf.pipe(res)
+  const result = new Promise((resolve, reject) => {
+    const chunks = []
+    pdf.on('data', (chunk) => chunks.push(chunk))
+    pdf.on('end', () => resolve(Buffer.concat(chunks)))
+    pdf.on('error', reject)
+  })
   pdf
     .fillColor('#203d30')
     .fontSize(26)
@@ -133,5 +147,6 @@ function invoice(res, pay, owner, client) {
   ])
     pdf.moveDown().text(line)
   pdf.end()
+  return result
 }
-module.exports = { Payment, order, settle, webhook, invoice, config }
+module.exports = { Payment, order, settle, webhook, invoice, config, confirm }

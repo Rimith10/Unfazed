@@ -1,5 +1,8 @@
 const { DateTime } = require('luxon')
 const zone = 'Asia/Kolkata'
+function expired(s) {
+  return s?.status === 'reserved' && s.holdUntil <= Date.now()
+}
 function slots(p) {
   if (!p?.hours) return []
   const { days, start, end, duration, buffer, exceptions, blocked } = p.hours
@@ -20,6 +23,7 @@ function slots(p) {
         !p.sessions.some(
           (s) =>
             s.status !== 'cancelled' &&
+            !expired(s) &&
             s.time < ms + (duration + buffer) * 60000 &&
             s.time + (s.duration + Math.max(s.buffer, buffer)) * 60000 > ms,
         )
@@ -42,6 +46,17 @@ function matches(times, when, tz = zone) {
   })
 }
 function parse(d, check) {
+  check(
+    typeof d.days === 'string' &&
+      /^\s*[1-7](?:\s*,\s*[1-7])*\s*$/.test(d.days) &&
+      typeof d.start === 'string' &&
+      typeof d.end === 'string' &&
+      ['number', 'string'].includes(typeof d.duration) &&
+      ['number', 'string'].includes(typeof d.buffer) &&
+      String(d.buffer).trim() &&
+      (d.overrides === undefined || typeof d.overrides === 'string'),
+    'Check weekdays, times, duration and overrides',
+  )
   const minutes = (s) => {
     check(/^([01]\d|2[0-3]):[0-5]\d$/.test(s), 'Use HH:mm')
     return +s.slice(0, 2) * 60 + +s.slice(3)
@@ -62,7 +77,11 @@ function parse(d, check) {
   )
   const exceptions = {}
   for (const line of (d.overrides || '').trim().split('\n').filter(Boolean)) {
-    const [date, a, b] = line.trim().split(/\s+/)
+    const [date, a, b, extra] = line.trim().split(/\s+/)
+    check(
+      !extra && !(a === 'closed' && b) && !exceptions[date],
+      'Use one time range or closed per date',
+    )
     check(
       /^\d{4}-\d{2}-\d{2}$/.test(date) && DateTime.fromISO(date).isValid,
       'Check override dates',
@@ -89,4 +108,4 @@ function parse(d, check) {
     blocked: [],
   }
 }
-module.exports = { slots, matches, parse }
+module.exports = { slots, matches, parse, expired }

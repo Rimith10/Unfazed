@@ -1,4 +1,5 @@
 {
+  "holdMinutes": 15,
   "sizes": [1, 3, 6, 12],
   "validDays": 90,
   "feePercent": 5,

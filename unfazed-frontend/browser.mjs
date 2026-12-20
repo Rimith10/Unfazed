@@ -3,23 +3,44 @@ import { createServer } from 'vite'
 import sandbox from '../unfazed-backend/sandbox.js'
 import listen from '../unfazed-backend/src/realtime.js'
 import assert from 'node:assert/strict'
-const { app } = await sandbox.start()
+const { app, close } = await sandbox.start(true, 'http://localhost:5273')
+process.env.FRONTEND_URL = 'http://localhost:5273'
+process.env.VITE_API_BASE_URL = 'http://localhost:5100/api'
 await sandbox.seed()
-const server = listen(app, 5000, 'localhost')
-const vite = await createServer()
+const server = listen(app, 5100, 'localhost')
+const vite = await createServer({
+  server: { port: 5273, strictPort: true },
+  cacheDir: 'node_modules/.vite-audit',
+})
 let browser
 try {
   await vite.listen()
   browser = await chromium.launch({ channel: 'chrome', headless: true })
   const page = await browser.newPage({ reducedMotion: 'reduce' })
   page.setDefaultTimeout(9000)
-  const errors = []
+  const errors = [],
+    issues = []
   page.on('pageerror', (e) => errors.push(e.name))
   await page.route('https://**', (r) => r.abort())
   const open = async (path) => {
-    await page.goto('http://localhost:5173/' + path, {
+    await page.goto('http://localhost:5273/' + path, {
       waitUntil: 'domcontentloaded',
     })
+  }
+  async function accessibility(target) {
+    await target.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' })
+    const violations = await target.evaluate(async () =>
+      (
+        await window.axe.run(document, {
+          runOnly: {
+            type: 'tag',
+            values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'],
+          },
+        })
+      ).violations.map((v) => [v.id, v.nodes.slice(0, 3).map((n) => n.target)]),
+    )
+    console.log(new URL(target.url()).pathname, JSON.stringify(violations))
+    issues.push(...violations)
   }
   const fits = async () => {
     await page.waitForTimeout(400)
@@ -33,13 +54,54 @@ try {
   const button = (name) =>
     page.getByRole('button', { name, exact: true }).first()
   const field = (name) => page.locator('[name="' + name + '"]')
-  for (const width of [1366, 375]) {
+  for (const width of [1366, 375, 320]) {
     await page.setViewportSize({ width, height: 820 })
     await open('')
     await button('Ask Aura').click()
+    if (width === 375) {
+      await accessibility(page)
+      await page.getByLabel('Your message').fill('hello')
+      await button('Send message').click()
+      await page.getByText(/I can help you explore/).waitFor()
+      await button('Clear conversation').click()
+    }
     await page.keyboard.press('Escape')
     await page.keyboard.press('Tab')
+    await page.locator('#therapists').waitFor()
+    if (width === 375) {
+      await button('Toggle navigation').click()
+      await accessibility(page)
+      await page.keyboard.press('Escape')
+      assert.equal(
+        await button('Toggle navigation').getAttribute('aria-expanded'),
+        'false',
+      )
+      await page.locator('#faq button').first().press('Enter')
+      assert.equal(
+        await page.locator('#faq button').first().getAttribute('aria-expanded'),
+        'true',
+      )
+      await page.getByLabel('Revenue period').selectOption('Weekly')
+      for (const item of await page.locator('footer summary').all()) {
+        await item.click()
+        await item.click()
+      }
+    }
+    assert.deepEqual(
+      await page.evaluate(() =>
+        Array.from(document.links)
+          .map((a) => a.getAttribute('href'))
+          .filter(
+            (h) =>
+              h.startsWith('#') &&
+              h.length > 1 &&
+              !document.getElementById(h.slice(1)),
+          ),
+      ),
+      [],
+    )
     await fits()
+    if (width === 375) await accessibility(page)
     await field('language').selectOption('English')
     await button('Search').click()
     await page.getByText('Mira Sen').waitFor()
@@ -48,10 +110,19 @@ try {
       await page.getByText('View practice', { exact: false }).count(),
       4,
     )
+    if (width === 375) await accessibility(page)
     await page.getByText('Reset filters').click()
     await page.getByText('Dev Kumar').waitFor()
     console.log('Directory and Aura', width)
   }
+  await open('search?language=English&fee=4')
+  await page.getByText(/No matching profiles/).waitFor()
+  await page.route('**/api/profiles*', (route) => route.abort(), { times: 1 })
+  await open('search')
+  await button('Retry search').click()
+  await page.getByText('Mira Sen').waitFor()
+  await open('dashboard')
+  await page.getByText('Log in to continue').waitFor()
   const therapist = await browser.newPage({
     viewport: { width: 390, height: 844 },
   })
@@ -60,7 +131,7 @@ try {
   const tf = (n) => therapist.locator('[name="' + n + '"]')
   const tb = (n) =>
     therapist.getByRole('button', { name: n, exact: true }).first()
-  await therapist.goto('http://localhost:5173/register')
+  await therapist.goto('http://localhost:5273/register')
   const tpw = crypto.randomUUID()
   await tf('name').fill('Sample Practice')
   await tf('role').selectOption('therapist')
@@ -96,7 +167,12 @@ try {
     'Therapist dashboard overflow',
   )
   console.log('Therapist profile and availability passed')
+  await accessibility(therapist)
   await open('register')
+  await field('name').waitFor()
+  await accessibility(page)
+  await button('Create account').click()
+  assert.equal(await field('name').getAttribute('aria-invalid'), 'true')
   const pw = crypto.randomUUID()
   await field('name').fill('Demo Visitor')
   await field('email').fill('visitor@example.test')
@@ -106,6 +182,8 @@ try {
   await inbox.waitFor()
   await field('otp').fill((await inbox.innerText()).match(/\d{6}/)[0])
   const code = await field('otp').inputValue()
+  await button('Resend after 60 seconds').click()
+  await page.getByText(/Please wait 60 seconds/).waitFor()
   await page.reload()
   await field('otp').fill(code)
   await button('Verify email').click()
@@ -120,10 +198,17 @@ try {
   await field('history').fill('Example')
   await field('consent').check()
   await fits()
-  await button('Confirm booking').click()
+  await accessibility(page)
+  await button('Reserve & continue to payment').click()
   await button('Simulate payment / use credit').click()
   await page.getByText('Download invoice').waitFor()
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByText('Download invoice').click(),
+  ])
+  assert.equal(await download.failure(), null)
   await fits()
+  await accessibility(page)
   await therapist.reload()
   await therapist.getByText('Write note').click()
   await tf('body').last().fill('Private example only')
@@ -142,9 +227,20 @@ try {
   await page.getByText('Download invoice').waitFor()
   assert.equal(await page.getByText('Private example only').count(), 0)
   console.log('Two-browser chat and private note exclusion passed')
+  await therapist.getByRole('link', { name: 'Demo Visitor' }).click()
+  await therapist.getByText('Client record').waitFor()
+  await therapist.getByRole('link', { name: 'Invoice', exact: true }).waitFor()
+  await therapist.getByText('All clients').click()
+  await therapist.getByText('Compare plans').click()
+  await tf('plan').selectOption('Practice')
+  await accessibility(therapist)
+  await tb('Switch demo plan').click()
+  await therapist.getByText(/Monthly revenue/).waitFor()
+  await accessibility(therapist)
   await button('Log out').click()
-  await page.waitForURL('http://localhost:5173/')
+  await page.waitForURL('http://localhost:5273/')
   assert.deepEqual(errors, [])
+  assert.deepEqual(issues, [])
   console.log(
     'Mobile registration, verification, booking, billing and logout passed',
   )
@@ -153,4 +249,5 @@ try {
   await vite.close()
   server.closeAllConnections()
   server.close()
+  await close()
 }

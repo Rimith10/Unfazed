@@ -1,9 +1,33 @@
-import { useState } from 'react'
+import { useState, useId } from 'react'
 export function Form({ children, save, label = 'Save' }) {
+  const id = useId()
+  function invalid(el, message) {
+    if (!el) return
+    el.setAttribute('aria-invalid', 'true')
+    el.setAttribute('aria-describedby', id)
+    const details = el.closest('details')
+    if (details) details.open = true
+    say(message)
+  }
   const [busy, set] = useState(false),
     [msg, say] = useState('')
   return (
     <form
+      aria-busy={busy}
+      onInvalid={(e) => {
+        if (
+          e.target ===
+          e.currentTarget.querySelector(
+            'input:invalid,textarea:invalid,select:invalid',
+          )
+        )
+          invalid(e.target, e.target.validationMessage)
+      }}
+      onInput={(e) => {
+        e.target.removeAttribute('aria-invalid')
+        e.target.removeAttribute('aria-describedby')
+        say('')
+      }}
       onSubmit={async (e) => {
         e.preventDefault()
         const form = e.currentTarget
@@ -17,6 +41,13 @@ export function Form({ children, save, label = 'Save' }) {
           )
         } catch (err) {
           say(err.message)
+          const r = err.cause?.response?.data
+          const field = r?.field || r?.errors?.[0]?.field
+          const el = field && form.elements.namedItem(field)
+          if (el) {
+            invalid(el, err.message)
+            requestAnimationFrame(() => el.focus())
+          }
         } finally {
           set(false)
         }
@@ -26,7 +57,7 @@ export function Form({ children, save, label = 'Save' }) {
         {children}
         <button>{busy ? 'Working…' : label}</button>
       </fieldset>
-      <p role="status">
+      <p id={id} role="status">
         {msg} {/upgrade/i.test(msg) && <a href="/pricing">View plans</a>}
       </p>
     </form>

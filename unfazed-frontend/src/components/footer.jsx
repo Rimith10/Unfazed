@@ -81,20 +81,17 @@ function Footer() {
             </div>
           ))}
 
-          {/* Legal */}
+          {/* Demo information */}
 
           <div>
             <h3 className="font-body uppercase text-sm font-semibold tracking-[0.18em] mb-6 text-sage">
-              Legal
+              Demo information
             </h3>
 
             <div className="flex flex-col gap-4 text-sm text-white/70">
-              <span>Privacy Policy</span>
-              <span>Terms of Service</span>
-              <span>Cookie Policy</span>
-              <span className="text-xs text-white/60">
-                Policies coming soon
-              </span>
+              <details><summary>Privacy</summary>Use fictional data only. Your practice sees your intake and messages. Clients see shared notes only.</details>
+              <details><summary>Demo terms</summary>This student project does not provide clinical care. All payments are simulated or in test mode.</details>
+              <details><summary>Cookies</summary>HTTP-only cookies keep your login and pending email verification connected to this browser. Log out to clear them.</details>
             </div>
           </div>
 

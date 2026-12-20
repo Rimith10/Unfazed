@@ -108,7 +108,7 @@ export function Booking({ p, user }) {
         {p.duration} minutes ·{' '}
         {Intl.DateTimeFormat().resolvedOptions().timeZone}
       </h2>
-      <div className="calendar" aria-label="Open dates">
+      <div className="calendar" role="group" aria-label="Open dates">
         {Object.keys(days).map((d) => (
           <button key={d} aria-pressed={day === d} onClick={() => choose(d)}>
             {d}
@@ -117,12 +117,16 @@ export function Booking({ p, user }) {
       </div>
       {user?.role === 'client' ? (
         <Form
-          label="Confirm booking"
+          label="Reserve & continue to payment"
           save={async (d) => {
             await api('/book', { ...d, slug: p.slug })
             location.assign('/dashboard#agenda-' + p.slug)
           }}
         >
+          <p>
+            Reserve for up to {p.holdMinutes} minutes. Complete test checkout or
+            redeem a credit to confirm.
+          </p>
           <label>
             Time
             <select key={day} name="time">

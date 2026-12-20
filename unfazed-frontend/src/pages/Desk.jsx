@@ -40,7 +40,12 @@ export function Desk({ user }) {
         <div key={p.slug}>
           <section>
             <h2>
-              Updates · <a href={'/' + p.slug}>{p.owner}</a>
+              Updates ·{' '}
+              {user.profile && !user.profile.isProfileComplete ? (
+                <a href="#profile">Complete your profile</a>
+              ) : (
+                <a href={'/' + p.slug}>{p.owner}</a>
+              )}
             </h2>
             {p.events
               .slice()
@@ -69,14 +74,23 @@ export function Desk({ user }) {
                 <article key={s._id}>
                   {s.name} · {local(s.time)} · {s.service} · {s.status} · ₹
                   {s.fee}
+                  {s.status === 'reserved' && (
+                    <p>Awaiting payment until {local(s.holdUntil)}</p>
+                  )}
                   {s.payment ? (
-                    ' · Paid'
+                    p.demo ? (
+                      ' · Simulated payment'
+                    ) : (
+                      ' · Test payment'
+                    )
                   ) : !user.profile ? (
                     <Checkout s={s} p={p} />
                   ) : (
                     ' · Unpaid'
                   )}
-                  <Notes s={s} edit={!!user.profile} />
+                  {!['reserved', 'expired'].includes(s.status) && (
+                    <Notes s={s} edit={!!user.profile} />
+                  )}
                   {user.profile && s.status === 'confirmed' && (
                     <Form
                       label="Update session"

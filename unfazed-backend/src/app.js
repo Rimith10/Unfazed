@@ -92,6 +92,11 @@ app.use((req, res, next) => {
     return res
       .status(403)
       .json({ message: 'Request origin or header rejected' })
+  if (
+    req.method === 'POST' &&
+    (!req.body || Array.isArray(req.body) || typeof req.body !== 'object')
+  )
+    return res.status(400).json({ message: 'Expected a JSON object.' })
   next()
 })
 // Authentication APIs

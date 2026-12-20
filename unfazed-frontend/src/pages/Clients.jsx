@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { api } from '../api'
+import { api, base } from '../api'
 import { local, reload } from './utils'
 import { Form } from './Form'
 import { Chat } from './Chat'
@@ -85,9 +85,11 @@ export function Questions({ p }) {
   )
 }
 export function Clients({ p }) {
+  const selected = new URLSearchParams(location.search).get('client')
   const [query, set] = useState(''),
     [order, sort] = useState('name')
   const rows = p.clients
+    .filter((c) => !selected || selected === c.client)
     .map((c) => {
       const history = p.sessions
         .filter((s) => s.client === c.client)
@@ -109,7 +111,8 @@ export function Clients({ p }) {
     )
   return (
     <section>
-      <h2 id="clients">Clients</h2>
+      <h2 id="clients">{selected ? 'Client record' : 'Clients'}</h2>
+      {selected && <a href="/dashboard#clients">All clients</a>}
       <label>
         Filter by name, date, status or tags
         <input
@@ -143,7 +146,9 @@ export function Clients({ p }) {
               {rows.map((c) => (
                 <tr key={c.client}>
                   <td>
-                    <a href={'#c' + c.client}>{c.name}</a>
+                    <a href={'/dashboard?client=' + c.client + '#c' + c.client}>
+                      {c.name}
+                    </a>
                   </td>
                   <td>{c.last ? local(c.last) : '—'}</td>
                   <td>{c.status}</td>
@@ -190,11 +195,35 @@ export function Clients({ p }) {
               </select>
             </label>
           </Form>
+          <h3>Payment history</h3>
+          {!p.payments.some((x) => x.client === c.client) && (
+            <p>No payments yet.</p>
+          )}
+          {p.payments
+            .filter((x) => x.client === c.client)
+            .map((x) => (
+              <p key={x._id}>
+                {x.simulation ? 'Simulation' : 'Test'} · {x.status} · ₹
+                {x.amount / 100} · {x.units} sessions{' '}
+                {x.status === 'paid' && (
+                  <>
+                    <br />
+                    {local(x.paidAt)} ·{' '}
+                    <a href={base + '/invoice/' + x._id}>Invoice</a>
+                  </>
+                )}
+              </p>
+            ))}
+          <h3>Visits and notes</h3>
           {c.historyRows.map((s) => (
             <div key={s._id}>
               <p>
                 {local(s.time)} · {s.status} · ₹{s.fee} ·{' '}
-                {s.payment ? 'Paid' : 'Unpaid'}
+                {s.payment
+                  ? p.demo
+                    ? 'Simulated payment'
+                    : 'Test payment'
+                  : 'Unpaid'}
               </p>
               <Notes s={s} />
             </div>

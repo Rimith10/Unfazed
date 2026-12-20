@@ -24,7 +24,7 @@ export function Plans({ user }) {
           </article>
         ))}
       </div>
-      {user?.profile && user.demo && (
+      {user?.profile && user.demo && plans.length > 0 && (
         <Form
           label="Switch demo plan"
           save={async (d) => {
@@ -70,6 +70,7 @@ export function Analytics() {
                 <p key={r._id}>
                   {r._id}{' '}
                   <meter
+                    aria-label={'Revenue for ' + r._id}
                     value={r.total}
                     max={Math.max(...data.revenue.map((x) => x.total))}
                   />{' '}

@@ -42,14 +42,19 @@ export function Directory({ user }) {
           <a href="/search">Reset filters</a>
         </>
       )}
-      {error ||
+      {(error && (
+        <p role="alert">
+          {error}{' '}
+          <button onClick={() => location.reload()}>Retry search</button>
+        </p>
+      )) ||
         (!data
           ? 'Searching…'
           : !data.length
             ? 'No matching profiles. Try fewer filters.'
             : data.map((p) => (
                 <section key={p.slug}>
-                  <h1>{p.name}</h1>
+                  {search ? <h2>{p.name}</h2> : <h1>{p.name}</h1>}
                   <p>
                     {p.qualification} · {p.languages.join(', ')}
                   </p>
@@ -58,7 +63,7 @@ export function Directory({ user }) {
                   <div className="gridbox">
                     {p.services.map((s) => (
                       <article key={s}>
-                        <h2>{s}</h2>₹{p.fee} per session
+                        <h3>{s}</h3>₹{p.fee} per session
                       </article>
                     ))}
                   </div>

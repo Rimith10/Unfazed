@@ -87,8 +87,12 @@ export function Auth() {
         <Form
           label="Resend after 60 seconds"
           save={async () => {
-            pending(await api('/auth/send-otp', {}))
-            return 'Check your inbox.'
+            const result = await api('/auth/send-otp', {})
+            if (!result.success) throw Error(result.message)
+            pending(result)
+            return result.demoCode
+              ? 'New demo code ready.'
+              : 'Check your inbox.'
           }}
         />
       )}

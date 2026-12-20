@@ -18,7 +18,7 @@ function fields(s, max) {
     ),
   ]
 }
-const { slots, matches, parse } = require('./schedule')
+const { slots, matches, parse, expired } = require('./schedule')
 const Client = {
   answers: [{ label: String, value: String }],
   client: String,
@@ -41,6 +41,7 @@ const SessionNote = {
 }
 const Session = {
   notes: [SessionNote],
+  holdUntil: Number,
   payment: String,
   client: String,
   name: String,
@@ -87,6 +88,17 @@ const visible =
 router.get('/profiles', async (req, res) => {
   const { slug, language, fee, when } = req.query
   const filter = { ...published }
+  if (when)
+    check(
+      ['Today', 'Tomorrow', 'Weekends', 'This Week'].includes(when),
+      'Unknown availability',
+    )
+  if (req.query.tz)
+    check(
+      typeof req.query.tz === 'string' &&
+        require('luxon').IANAZone.isValidZone(req.query.tz),
+      'Invalid timezone',
+    )
   if (slug) filter.slug = text(slug)
   if (language) filter.languages = text(language, 50)
   const [low, mid, high] = billing.config.feeBands
@@ -115,6 +127,7 @@ router.get('/profiles', async (req, res) => {
       if (when && !matches(times, when, req.query.tz)) continue
       if (slug)
         Object.assign(profile, {
+          holdMinutes: billing.config.holdMinutes,
           times,
           questions: p?.questions || [],
           duration: p?.hours?.duration,
@@ -136,7 +149,8 @@ router.use((req, res, next) => {
 router.post('/profile', async ({ user, body: d }, res) => {
   check(user.role === 'therapist', 'Therapists only', 403)
   check(
-    Number.isSafeInteger(+d.fee) &&
+    ['number', 'string'].includes(typeof d.fee) &&
+      Number.isSafeInteger(+d.fee) &&
       +d.fee > 0 &&
       +d.fee <= billing.config.maxFee,
     'Enter a valid whole rupee fee',
@@ -225,14 +239,32 @@ router.get('/desk', async ({ user }, res) => {
       validDays: billing.config.validDays,
       sizes: billing.config.sizes,
       demo: !!res.app.locals.demo,
-      payments: p.payments.filter(mine),
-      clients: therapist ? p.clients : [],
-      sessions: p.sessions
-        .filter(mine)
-        .map((s) => ({
-          ...s.toObject(),
-          notes: s.notes.filter((n) => therapist || n.type === 'shared'),
-        })),
+      payments: p.payments.filter(mine).map((pay) => {
+        const data = pay.toObject()
+        delete data.invoicePDF
+        if (!therapist) {
+          delete data.net
+          delete data.platformFee
+        }
+        if (data.status === 'pending' && expired(p.sessions.id(data.session)))
+          data.status = 'expired'
+        return data
+      }),
+      clients: therapist
+        ? p.clients.map((c) => ({
+            ...c.toObject(),
+            status: activeClient(p, c)
+              ? 'active'
+              : c.status === 'active'
+                ? 'archived'
+                : c.status,
+          }))
+        : [],
+      sessions: p.sessions.filter(mine).map((s) => ({
+        ...s.toObject(),
+        status: expired(s) ? 'expired' : s.status,
+        notes: s.notes.filter((n) => therapist || n.type === 'shared'),
+      })),
     })
   }
   res.json(rows)
@@ -249,10 +281,11 @@ router.post('/book', async (req, res) => {
     409,
   )
   let record = p.clients.find((c) => c.client === user.id)
-  if (record?.status !== 'active') await capacity(p)
+  if (!record || !activeClient(p, record)) await capacity(p)
   if (!record) {
     check(
       d.consent === 'on' &&
+        ['number', 'string'].includes(typeof d.age) &&
         Number.isInteger(+d.age) &&
         +d.age >= 18 &&
         +d.age <= 120,
@@ -284,9 +317,12 @@ router.post('/book', async (req, res) => {
     time: +d.time,
     duration,
     buffer,
-    status: 'confirmed',
+    status: 'reserved',
+    holdUntil: Math.min(
+      +d.time,
+      Date.now() + billing.config.holdMinutes * 60000,
+    ),
   })
-  notices.booked(p, p.sessions.at(-1))
   await p.save()
   res.json({ id: p.sessions.at(-1).id })
 })
@@ -300,7 +336,13 @@ router.post('/client', async ({ user, body: d }, res) => {
       typeof d.tags === 'string' &&
       d.tags.length <= 150,
   )
-  if (d.status === 'active' && c.status !== 'active') await capacity(p)
+  if (d.status === 'active' && !activeClient(p, c)) {
+    check(
+      p.sessions.some((s) => s.client === c.client && !expired(s)),
+      'Client needs a new reservation.',
+    )
+    await capacity(p)
+  }
   c.status = d.status
   c.tags = d.tags
   await p.save()
@@ -331,7 +373,12 @@ router.post('/checkout', async (req, res) => {
   const p = await Practice.findOne({ 'sessions._id': text(d.id) })
   const s = p?.sessions.id(d.id)
   check(
-    s && s.client === user.id && s.status === 'confirmed' && !s.payment,
+    s &&
+      s.client === user.id &&
+      ['reserved', 'confirmed'].includes(s.status) &&
+      !expired(s) &&
+      s.time > Date.now() &&
+      !s.payment,
     'Unavailable appointment',
     403,
   )
@@ -349,7 +396,7 @@ router.post('/checkout', async (req, res) => {
       'Credit expired or unavailable',
     )
     credit.left--
-    s.payment = credit.order
+    billing.confirm(p, s, credit.order)
     await p.save()
     return res.json({ paid: true })
   }
@@ -373,7 +420,7 @@ router.post('/checkout', async (req, res) => {
       simulation,
     })
     pay = p.payments.at(-1)
-    if (simulation) billing.settle(p, pay, order)
+    if (simulation) await billing.settle(p, pay, order)
     await p.save()
   }
   res.json({
@@ -394,18 +441,27 @@ router.get('/invoice/:id', async ({ user, params }, res) => {
     'Invoice unavailable',
     403,
   )
-  billing.invoice(
-    res,
-    pay,
-    (await User.findById(p.id)).name,
-    (await User.findById(pay.client)).name,
-  )
+  const file = pay.invoicePDF
+    ? Buffer.from(pay.invoicePDF, 'base64')
+    : await billing.invoice(
+        pay,
+        (await User.findById(p.id)).name,
+        (await User.findById(pay.client)).name,
+      )
+  res
+    .set(
+      'Content-Disposition',
+      'attachment; filename="Unfazed-' + pay.id + '.pdf"',
+    )
+    .type('application/pdf')
+    .send(file)
 })
 router.post('/notes', async ({ user, body: d }, res) => {
   const p = await own(user),
     s = p.sessions.id(text(d.id))
   check(
     s &&
+      s.status !== 'reserved' &&
       ['private', 'shared'].includes(d.type) &&
       ['Freeform', 'SOAP', 'DAP'].includes(d.format),
     'Invalid note',
@@ -480,12 +536,18 @@ router.post('/chat', async (req, res) => {
   req.app.locals.changed?.(p.id, client)
   res.json({})
 })
+function activeClient(p, c) {
+  return (
+    c.status === 'active' &&
+    p.sessions.some((s) => s.client === c.client && !expired(s))
+  )
+}
 async function capacity(p) {
   check(
     await canAccess(
       p.id,
       'clients',
-      p.clients.filter((c) => c.status === 'active').length,
+      p.clients.filter((c) => activeClient(p, c)).length,
     ),
     'Active client limit reached. Practice owner can upgrade.',
     403,
@@ -529,6 +591,34 @@ router.get('/analytics', async ({ user }, res) => {
         active: [
           { $unwind: '$clients' },
           { $match: { 'clients.status': 'active' } },
+          {
+            $match: {
+              $expr: {
+                $gt: [
+                  {
+                    $size: {
+                      $filter: {
+                        input: '$sessions',
+                        as: 's',
+                        cond: {
+                          $and: [
+                            { $eq: ['$$s.client', '$clients.client'] },
+                            {
+                              $or: [
+                                { $ne: ['$$s.status', 'reserved'] },
+                                { $gt: ['$$s.holdUntil', Date.now()] },
+                              ],
+                            },
+                          ],
+                        },
+                      },
+                    },
+                  },
+                  0,
+                ],
+              },
+            },
+          },
           { $count: 'n' },
         ],
         attendance: [

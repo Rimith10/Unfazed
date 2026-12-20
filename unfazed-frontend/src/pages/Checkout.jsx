@@ -2,7 +2,7 @@ import { api } from '../api'
 import { local, reload } from './utils'
 import { Form } from './Form'
 export function Checkout({ s, p }) {
-  if (s.payment || s.status !== 'confirmed') return null
+  if (s.payment || !['confirmed', 'reserved'].includes(s.status)) return null
   const pending = p.payments.find(
     (x) => x.session === s._id && x.status === 'pending',
   )

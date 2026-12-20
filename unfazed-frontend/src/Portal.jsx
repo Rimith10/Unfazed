@@ -7,11 +7,15 @@ import { Plans } from './pages/Plans'
 import { Dashboard } from './pages/Dashboard'
 import './portal.css'
 export default function Portal() {
-  const [user, set] = useState()
+  const [user, set] = useState(),
+    [error, fail] = useState('')
   useEffect(() => {
     api('/auth/me')
       .then((r) => set(r.therapist))
-      .catch(() => set(null))
+      .catch((e) => {
+        if (e.cause?.response?.status !== 401) fail(e.message)
+        set(null)
+      })
   }, [])
   return (
     <main className="portal">
@@ -23,8 +27,12 @@ export default function Portal() {
             <a href="/dashboard">Dashboard</a>
             <button
               onClick={async () => {
-                await api('/auth/logout', {})
-                location.assign('/')
+                try {
+                  await api('/auth/logout', {})
+                  location.assign('/')
+                } catch (e) {
+                  fail(e.message)
+                }
               }}
             >
               Log out
@@ -34,6 +42,11 @@ export default function Portal() {
           <a href="/login">Log in</a>
         )}
       </nav>
+      {error && (
+        <p role="alert">
+          {error} <button onClick={() => location.reload()}>Retry</button>
+        </p>
+      )}
       <small>Student demo · Use fictional details only</small>
       {['login', 'signup', 'register', 'verify'].includes(path) ? (
         <Auth />

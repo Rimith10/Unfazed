@@ -49,7 +49,9 @@ async function registerTherapist(req, res) {
     if (existingTherapist) {
       return res.status(409).json({
         success: false,
-        message: 'Unable to register with this email',
+        field: 'email',
+        message:
+          'Unable to register with this email. If registered, log in to continue.',
       })
     }
 
@@ -58,6 +60,7 @@ async function registerTherapist(req, res) {
     if (password.length < 12 || Buffer.byteLength(password, 'utf8') > 72) {
       return res.status(400).json({
         success: false,
+        field: 'password',
         message: 'Use at least 12 characters and at most 72 bytes',
       })
     }

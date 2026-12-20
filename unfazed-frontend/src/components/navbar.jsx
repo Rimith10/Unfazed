@@ -19,7 +19,17 @@ function Navbar() {
   ]
 
   return (
-    <header className="sticky top-0 z-50 bg-ivory/90 backdrop-blur-xl shadow-sm">
+    <header
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && open) {
+          setOpen(false)
+          event.currentTarget
+            .querySelector('[aria-label="Toggle navigation"]')
+            .focus()
+        }
+      }}
+      className="sticky top-0 z-50 bg-ivory/90 backdrop-blur-xl shadow-sm"
+    >
       <nav className="max-w-7xl mx-auto flex items-center justify-between px-6 py-5">
         <a href="#" className="group flex items-center gap-2">
           <Leaf

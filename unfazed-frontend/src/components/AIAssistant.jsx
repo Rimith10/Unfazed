@@ -118,7 +118,7 @@ function AIAssistant() {
       text.includes('cancel') ||
       text.includes('reschedule')
     ) {
-      return 'Appointment cancellation and rescheduling will depend on the therapist’s availability and cancellation policy. This feature is currently being developed.'
+      return 'Ask your therapist in Practice chat about changes. A therapist can cancel a confirmed booking. Choose another open slot to rebook.'
     }
 
     if (
@@ -126,7 +126,7 @@ function AIAssistant() {
       text.includes('appointment') ||
       text.includes('schedule')
     ) {
-      return 'Booking a session will be simple! Choose your therapist, select an available time and confirm your appointment. Sign in with a client account to book.'
+      return 'Choose a therapist, reserve an available time and complete test checkout to confirm. Sign in with a client account to book.'
     }
 
     if (
@@ -168,7 +168,7 @@ function AIAssistant() {
       text.includes('complaint') ||
       text.includes('query')
     ) {
-      return 'You can explore our Frequently Asked Questions section. We are also working on a support ticket system so you can raise and track queries.'
+      return 'You can explore our Frequently Asked Questions section. For a booking question, open Practice chat from your dashboard.'
     }
 
     if (
@@ -333,7 +333,7 @@ function AIAssistant() {
               className="flex-1 min-h-0 overflow-y-auto bg-ivory p-4 space-y-5"
             >
 
-              <p className="text-center text-xs text-gray-400">
+              <p className="text-center text-xs text-gray-600">
                 Today
               </p>
 

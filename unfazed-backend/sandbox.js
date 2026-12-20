@@ -69,15 +69,15 @@ function memory(Model) {
     },
   })
 }
-async function start(real = false) {
+async function start(real = false, origin = 'http://localhost:5173', bundled=false) {
   const random = () => require('crypto').randomBytes(32).toString('hex')
   Object.assign(process.env, {
-    SERVE_UI: 'false',
+    SERVE_UI: String(bundled),
     TRUST_PROXY_HOPS: '0',
     NODE_ENV: 'test',
     JWT_SECRET: random(),
     OTP_SECRET: random(),
-    FRONTEND_URL: 'http://localhost:5173',
+    FRONTEND_URL: origin,
   })
   for (const k of [
     'RAZORPAY_KEY_ID',
@@ -190,10 +190,11 @@ async function seed() {
   }
 }
 module.exports = { start, seed }
+const bundled=process.argv.includes('--bundled')
 if (require.main === module)
-  start(process.argv.includes('--mongo')).then(async ({ app }) => {
+  start(process.argv.includes('--mongo'),bundled?'http://127.0.0.1:5274':undefined,bundled).then(async ({ app }) => {
     await seed()
-    require('./src/realtime')(app, 5000, 'localhost').on('listening', () =>
-      console.log('Local demo ready'),
+    require('./src/realtime')(app,bundled?5274:5000,bundled?'127.0.0.1':'localhost').on('listening', () =>
+      console.log(bundled?'Local demo ready at http://127.0.0.1:5274':'Local demo ready'),
     )
   })
