@@ -11,6 +11,7 @@
 .portal :is(input,textarea,select){display:block;width:100%;min-width:0;padding:12px;border:1px solid #95b5a4;background:white;border-radius:12px;margin:6px 0}
 .portal input[type=checkbox]{display:inline;width:auto;margin-right:10px}
 .portal button{background:#203d30;color:white;border-radius:28px;padding:11px 19px;margin:4px}
+.portal button[aria-pressed=true]{background:#f4c9a8;color:#203d30}
 .portal button:hover{background:#386658}
 .portal button:disabled{opacity:.55}
 .portal .gridbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px}

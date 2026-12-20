@@ -21,6 +21,20 @@ test('Unfazed journey',async t=>{
  await a.post('/api/profile').send({languages:'English',qualification:'Demo',specializations:'Stress',services:'Support',fee:500,bio:'Demo'}).expect(200)
  await seed()
  for(const [q,n] of [['',6],['language=English',5],['fee=1',1],['fee=2',2],['fee=3',2],['fee=4&language=English',0]])assert.equal((await a.get('/api/profiles?'+q).expect(200)).body.length,n,q)
+ const hours={days:'1,2,3,4,5,6,7',start:'09:00',end:'14:00',buffer:10,duration:30}
+ await a.post('/api/hours').send(hours).expect(200)
+ const c=agent(),client={...d,name:'Demo Client',email:'client@example.test',role:'client'}
+ const code=(await c.post(auth+'register').send(client)).body.demoCode
+ await c.post(auth+'verify-otp').send({otp:code}).expect(200)
+ await c.post(auth+'login').send(client).expect(200)
+ await c.post('/api/hours').send(hours).expect(403)
+ const profile=async()=> (await c.get('/api/profiles?slug='+me.slug)).body[0]
+ const time=(await profile()).times[0]
+ const booking={time,slug:me.slug,service:'Support'}
+ const book=()=>c.post('/api/book').send(booking)
+ assert.deepEqual((await Promise.all([book(),book()])).map(r=>r.status).sort(),[200,409])
+ assert(!(await profile()).times.includes(time))
+ assert.equal((await c.get('/api/desk')).body[0].sessions.length,1)
  await post('logout',{}).expect(200)
  await a.get(auth+'me').expect(401)
 })

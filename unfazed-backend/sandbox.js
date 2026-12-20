@@ -47,11 +47,12 @@ async function start(real=false){
 }
 async function seed(){
  if(process.env.NODE_ENV!=='test'||mongoose.connection.readyState&&mongoose.connection.name!=='unfazed_test')throw Error('Test database only')
- const {User}=require('./src/practice')
+ const {User,Practice}=require('./src/practice')
  for(const [i,fee] of [499,500,1000,2000,2100].entries()){
  const slug='demo-'+i
  if(await User.exists({slug}))continue
- await User.create({slug,name:['Mira Sen','Ravi Das','Isha Rao','Asha Mehta','Dev Kumar'][i],fee,email:slug+'@example.test',password_hash:await require('bcryptjs').hash(require('crypto').randomUUID(),10),isEmailVerified:true,isProfileComplete:true,languages:[i===4?'Tamil':'English','Hindi'],services:['Individual consultation'],specializations:['Life transitions'],qualification:'Fictional practice',bio:'Sample listing for booking practice.'})
+ const user=await User.create({slug,name:['Mira Sen','Ravi Das','Isha Rao','Asha Mehta','Dev Kumar'][i],fee,email:slug+'@example.test',password_hash:await require('bcryptjs').hash(require('crypto').randomUUID(),10),isEmailVerified:true,isProfileComplete:true,languages:[i===4?'Tamil':'English','Hindi'],services:['Individual consultation'],specializations:['Life transitions'],qualification:'Fictional practice',bio:'Sample listing for booking practice.'})
+ await Practice.create({_id:user._id,hours:{days:[1,2,3,4,5,6],start:600,end:780,duration:45,buffer:15,exceptions:{},blocked:[]}})
  }
 }
 module.exports={start,seed}

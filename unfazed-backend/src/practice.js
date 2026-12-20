@@ -5,7 +5,9 @@ const router=require('express').Router()
 function check(ok,message='Invalid details',status=400){if(!ok)throw Object.assign(new Error(message),{public:true,status})}
 function text(s,max=100){check(typeof s==='string'&&s.trim()&&s.length<=max);return s.trim()}
 function fields(s,max){return [...new Set(text(s,500).split(',').map(v=>text(v,max)))]}
-const Practice=mongoose.model('Practice',new mongoose.Schema({_id:mongoose.Schema.Types.ObjectId},{optimisticConcurrency:true}))
+const {slots,matches,parse}=require('./schedule')
+const Session={client:String,name:String,service:String,fee:Number,time:Number,duration:Number,buffer:Number,status:String}
+const Practice=mongoose.model('Practice',new mongoose.Schema({_id:mongoose.Schema.Types.ObjectId,hours:Object,sessions:[Session]},{minimize:false,optimisticConcurrency:true}))
 const published={isActive:true,isEmailVerified:true,isProfileComplete:true,role:'therapist'}
 const visible='name qualification bio specializations languages fee services slug -_id'
 router.get('/profiles',async(req,res)=>{
@@ -19,7 +21,13 @@ router.get('/profiles',async(req,res)=>{
  const result=[]
  for(const u of people){
  const profile=await User.findOne({_id:u.id,...published}).select(visible).lean()
- if(profile)result.push(profile)
+ if(!profile)continue
+ if(when||slug){
+ const p=await Practice.findById(u.id),times=slots(p)
+ if(when&&!matches(times,when,req.query.tz))continue
+ if(slug)Object.assign(profile,{times,duration:p?.hours?.duration})
+ }
+ result.push(profile)
  }
  res.json(result)
 })
@@ -30,5 +38,43 @@ router.post('/profile',async({user,body:d},res)=>{
  check(Number.isSafeInteger(+d.fee)&&+d.fee>0&&+d.fee<=100000,'Enter a valid whole rupee fee')
  Object.assign(user,{bio:text(d.bio,1500),qualification:text(d.qualification,200),languages:fields(d.languages,50),specializations:fields(d.specializations),services:fields(d.services),fee:+d.fee,isProfileComplete:true})
  await user.save();res.json({slug:user.slug})
+})
+
+async function own(user){
+ check(user.role==='therapist','Therapists only',403)
+ return await Practice.findById(user.id)||new Practice({_id:user._id})
+}
+router.post('/hours',async({user,body},res)=>{
+ const p=await own(user)
+ p.hours=parse(body,check)
+ await p.save();res.json({})
+})
+router.post('/block',async({user,body},res)=>{
+ const p=await own(user)
+ check(slots(p).includes(+body.time))
+ p.hours.blocked.push(+body.time);p.markModified('hours')
+ await p.save();res.json({})
+})
+router.get('/desk',async({user},res)=>{
+ const therapist=user.role==='therapist'
+ const practices=therapist?[await own(user)]:await Practice.find({'sessions.client':user.id})
+ const rows=[]
+ for(const p of practices){
+ const owner=await User.findById(p.id)
+ const mine=s=>therapist||s.client===user.id
+ rows.push({slug:owner.slug,owner:owner.name,...(therapist?{hours:p.hours,times:slots(p)}:{}),sessions:p.sessions.filter(mine)})
+ }
+ res.json(rows)
+})
+router.post('/book',async(req,res)=>{
+ const {user,body:d}=req
+ check(user.role==='client','Client login required',403)
+ const owner=await User.findOne({...published,slug:text(d.slug)})
+ check(owner&&owner.services.includes(d.service),'Service unavailable',404)
+ const p=await Practice.findById(owner.id)
+ check(slots(p).includes(+d.time),'Slot unavailable. Refresh and choose another.',409)
+ const {duration,buffer}=p.hours
+ p.sessions.push({client:user.id,name:user.name,service:d.service,fee:owner.fee,time:+d.time,duration,buffer,status:'confirmed'})
+ await p.save();res.json({id:p.sessions.at(-1).id})
 })
 module.exports={router,Practice,User,check,text}

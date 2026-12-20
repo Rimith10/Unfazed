@@ -38,17 +38,48 @@ function Editor({user}){
  {['qualification','languages','specializations','services','fee'].map(k=><label key={k}>{k==='fee'?'Session fee (₹)':k[0].toUpperCase()+k.slice(1)+(Array.isArray(p[k])?' · separate with commas':'')}<input name={k} required defaultValue={p[k]} type={k==='fee'?'number':'text'} min="1"/></label>)}
  <label>About<textarea name="bio" required maxLength={1500} defaultValue={p.bio}/></label></Form></section>
 }
+const local=t=>new Date(t).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})
+const clock=n=>[Math.floor(n/60),n%60].map(v=>String(v).padStart(2,'0')).join(':')
+const reload=()=>location.reload()
+function Hours({p}){
+ const h=p.hours||{}
+ return <section><h2>Weekly hours · India time</h2><Form label="Save hours & reset individual blocks" save={async d=>{await api('/hours',d);reload()}}>
+ <label>Weekdays · Monday 1 to Sunday 7<input required name="days" defaultValue={h.days||'1,2,3,4,5'}/></label>
+ <div className="gridbox">{['start','end'].map(k=><label key={k}>{k}<input required type="time" name={k} defaultValue={clock(h[k]??(k==='start'?600:1020))}/></label>)}
+ <label>Minutes<select name="duration" defaultValue={h.duration||45}>{[30,45,60,90].map(n=><option key={n}>{n}</option>)}</select></label>
+ <label>Buffer minutes<input name="buffer" type="number" defaultValue={h.buffer??15} min="0" max="120" required/></label></div>
+ <label>Date overrides · one per line<textarea name="overrides" defaultValue={h.overrides} placeholder={'2027-01-01 closed\n2027-01-02 10:00 13:00'}/></label></Form>
+ {p.times.length>0&&<Form label="Block slot" save={async d=>{await api('/block',d);reload()}}><label>Open slots · local time<select name="time">{p.times.map(t=><option key={t} value={t}>{local(t)}</option>)}</select></label></Form>}</section>
+}
+function Booking({p,user}){
+ const days=Object.groupBy(p.times,t=>new Date(t).toDateString())
+ const [day,choose]=useState(Object.keys(days)[0])
+ if(!day)return <p>No available slots in the next six weeks.</p>
+ return <><h2>{p.duration} minutes · {Intl.DateTimeFormat().resolvedOptions().timeZone}</h2>
+ <div className="gridbox">{Object.keys(days).map(d=><button key={d} aria-pressed={day===d} onClick={()=>choose(d)}>{d}</button>)}</div>
+ {user?.role==='client'?<Form label="Confirm booking" save={async d=>{await api('/book',{...d,slug:p.slug});location.assign('/dashboard')}}>
+ <label>Time<select key={day} name="time">{days[day].map(t=><option key={t} value={t}>{local(t)}</option>)}</select></label>
+ <label>Service<select name="service">{p.services.map(s=><option key={s}>{s}</option>)}</select></label>
+ </Form>:<><p>{days[day].map(local).join(' · ')}</p><a href="/login">Log in as a client to book</a></>}</>
+}
+function Desk({user}){
+ const [rows,set]=useState(),[err,fail]=useState('')
+ useEffect(()=>{api('/desk').then(set).catch(e=>fail(e.message))},[])
+ if(!rows)return err||'Loading…'
+ return <>{!rows.length&&<p>No appointments yet. <a href="/#search">Browse therapists</a></p>}{rows.map(p=><div key={p.slug}>
+ {user.profile&&<Hours p={p}/>}<section><h2>{p.owner} · Appointments</h2>{!p.sessions.length&&'No bookings yet.'}{p.sessions.map(s=><article key={s._id}>{s.name} · {local(s.time)} · {s.service} · {s.status} · ₹{s.fee}</article>)}</section></div>)}</>
+}
 function Directory({user}){
  const search=path==='search'
  const [data,set]=useState(),[error,fail]=useState('')
- useEffect(()=>{api('/profiles'+(search?location.search:'?slug='+encodeURIComponent(path))).then(rows=>{
+ useEffect(()=>{api('/profiles'+(search?'?'+new URLSearchParams([...new URLSearchParams(location.search),['tz',Intl.DateTimeFormat().resolvedOptions().timeZone]]):'?slug='+encodeURIComponent(path))).then(rows=>{
  set(rows);if(!search&&rows.length){document.title=rows[0].name+' · Unfazed';for(const [k,v] of Object.entries({title:document.title,description:rows[0].bio}))document.querySelector('[property="og:'+k+'"]').content=v}
  }).catch(e=>fail(e.message))},[search])
  return <>{search&&<><h1>Find your therapist</h1><div style={{paddingTop:65}}><SearchBar/></div><a href="/search">Reset filters</a></>}
  {error||(!data?'Searching…':!data.length?'No matching profiles. Try fewer filters.':data.map(p=><section key={p.slug}><h1>{p.name}</h1><p>{p.qualification} · {p.languages.join(', ')}</p><p>{p.bio}</p><strong>{p.specializations.join(' · ')}</strong><div className="gridbox">{p.services.map(s=><article key={s}><h2>{s}</h2>₹{p.fee} per session</article>)}</div>
- {search?<a href={'/'+p.slug}>View practice →</a>:null}</section>))}</>
+ {search?<a href={'/'+p.slug}>View practice →</a>:<Booking p={p} user={user}/>}</section>))}</>
 }
-function Dashboard({user}){return user?<><h1>{user.name}</h1>{user.profile&&<Editor user={user}/>}</>:<a href="/login">Log in to continue</a>}
+function Dashboard({user}){return user?<><h1>{user.name}</h1><Desk user={user}/>{user.profile&&<Editor user={user}/>}</>:<a href="/login">Log in to continue</a>}
 export default function Portal(){
  const [user,set]=useState()
  useEffect(()=>{api('/auth/me').then(r=>set(r.therapist)).catch(()=>set(null))},[])
