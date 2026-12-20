@@ -1,0 +1,31 @@
+# Verification and acceptance guide
+
+Use fictional data only. Work from the repository root after installation. Every automated workflow below isolates database writes and avoids external mail or charges. Avoid the legacy testEmail.js, testOtp.js and testRegister.js utilities because they can use configured services.
+
+## Commands and observed results
+
+| PowerShell command | Result and scope |
+| --- | --- |
+| npm.cmd test --prefix unfazed-backend | Passed both integration scripts using the Mingo driver substitute |
+| npm.cmd run mongo-test --prefix unfazed-backend | Passed both scripts using disposable MongoDB 8.0.12, including concurrent reservations and signed webhook fixtures |
+| npm.cmd run lint --prefix unfazed-frontend | Passed ESLint |
+| npm.cmd run build --prefix unfazed-frontend | Passed Vite production build |
+| npm.cmd run browser --prefix unfazed-frontend | Passed Chrome with temporary MongoDB, two browser sessions and ten axe scans |
+| npm.cmd audit --prefix unfazed-backend | Zero reported vulnerabilities at audit time |
+| npm.cmd audit --prefix unfazed-frontend | Zero reported vulnerabilities at audit time |
+| node unfazed-frontend/review.mjs | Passed ten built routes on a running review server at 360 px |
+
+Run review.mjs only after starting the bundled review build. The browser suite starts separate processes on 5100 and 5273. It blocks external HTTPS resources, including web fonts, for reproducibility. The OTP error message in the recovery test is intentional. Check the final process result. There is no separate pre-existing unit-test command. Schedule and entitlement assertions run in the integration journey.
+
+## Hands-on acceptance
+
+1. Open the homepage at desktop and mobile widths. Use Tab, Enter and Escape. Verify the menu, anchors, FAQ, sample chart period, footer disclosures and Aura. Send hello, wait for a reply and clear it. Filter by English alone for four seed results. English plus above ₹2,000 should be empty. Reset for five profiles.
+2. Register a fictional therapist using a unique example.test address. Try an invalid email, a short password and duplicate submission. Copy the displayed code before refreshing. Verify a wrong code is rejected, then use the correct one. Resend within 60 seconds should be blocked. Login resumes unverified registration. The automated test advances expiry without a ten-minute wait.
+3. Publish the practice. Copy its branded URL. Save a schedule, try a reversed time range, make a date closed, then block one slot. Add two intake questions and reorder them. The save-hours action resets individual blocks as labelled.
+4. Use another browser profile for a client. Visit the branded URL. Try omitting consent. Supply fictional details and reserve a slot. The slot should disappear on refresh in another window. Leaving it unpaid should release it when its hold expires. Refresh to update the displayed state.
+5. Choose three sessions and simulate checkout. Verify two credits remain, download the marked invoice and use one credit on another booking with the same fee. A reservation and a successful payment have different statuses.
+6. Refresh the therapist dashboard. Sort and filter clients. Open a record by name, check history and invoice, edit tags and return to all clients. Write one private and one shared note. Only the shared one should appear after the client refreshes. Send messages in both directions and check typing and read indicators.
+7. Attempt SOAP on Starter. Follow the upgrade prompt, choose Practice and switch the simulated plan. Try structured notes again and inspect the revenue trend. Only started sessions can receive completed or no-show outcomes. The integration suite uses past sessions to test both.
+8. Sign out and revisit the dashboard. Confirm protected records no longer render. Compare permission tests, error scenarios and limitations with COMPLETION.md.
+
+Automated WCAG A/AA rule scans cover selected rendered states. They cannot certify all accessibility requirements. Check keyboard-only operation, screen readers, zoom and real phones separately before public release.

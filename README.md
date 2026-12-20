@@ -1,6 +1,8 @@
 # Unfazed · Serenity
 
-A fictional Indian therapy practice demo. Never enter real clinical, identity or payment information. The seven module branches are cumulative. Use **module7-plans** for the integrated version.
+A fictional Indian therapy practice demo. Never enter real clinical, identity or payment information. The seven module branches are cumulative. Use **final-audit** for the integrated version.
+
+[Installation](INSTALL.md) · [Testing and walkthrough](TESTING.md) · [Requirement audit](COMPLETION.md) · [Status](STATUS.md)
 
 ## Windows quick start
 
@@ -9,7 +11,16 @@ Use Node 24 and npm. From the Unfazed root, install once on a fresh checkout.
     npm.cmd ci --prefix unfazed-backend
     npm.cmd ci --prefix unfazed-frontend
 
-Open two PowerShell terminals at the root.
+For the audited local build, run the following commands in order.
+
+    npm.cmd run build --prefix unfazed-frontend
+    npm.cmd run review --prefix unfazed-backend
+
+Open [the audited demo](http://127.0.0.1:5274). The review server combines the built UI, API and Socket.IO with an isolated MongoDB. Neither external mail nor payment credentials are required. Keep the terminal open. A restart creates a fresh demo.
+
+### Alternative for development
+
+For live editing, open two PowerShell terminals at the root.
 
     npm.cmd run seed --prefix unfazed-backend
 
@@ -24,7 +35,7 @@ Neither demo loads the backend .env. Both display the fictional OTP in a local d
 1. Search with just English, then narrow the fee, clear filters and open a profile. Try Aura's suggested questions. The landing chart is a sample.
 2. Choose Get Started, select Therapist, and use a unique fictional address at example.test. Choose a password of 12 characters or more, up to 72 UTF-8 bytes. Enter the local code and log in. Seeded accounts have random inaccessible passwords.
 3. Publish a profile, including a comma-separated language list, fees and services. Save weekly hours. Monday is 1. Overrides take one line per date, for example **2027-01-02 10:00 13:00** or **2027-01-03 closed**. Share the profile link. Optionally add an intake question.
-4. Register as a client in a separate private window. Open the link, choose a day and time, provide fictional adult intake details and consent. Confirm, then choose a single test payment or package. Download the invoice. Returning clients can skip intake and use matching credits.
+4. Register as a client in a separate private window. Open the link, choose a day and time, provide fictional adult intake details and consent. Reserve, then choose a single test payment or package. Checkout confirms the slot. Download the invoice. Returning clients can skip intake and use matching credits.
 5. Refresh the therapist dashboard, open Clients and Practice chat. Exchange messages. Add one private and one shared note under Sessions. Refresh the client view and check that only the shared note appears.
 6. Try SOAP on the initial plan. Follow the upgrade prompt and switch the simulated plan. Check revenue and active clients. Only started sessions can be marked completed or no-show. Log out in each window.
 
@@ -35,7 +46,7 @@ Neither demo loads the backend .env. Both display the fictional OTP in a local d
 | 1 · Foundations | React sends forms to Express. Bcrypt protects passwords. A pending HTTP-only cookie identifies the signup, and a keyed hash protects the OTP. MongoDB checks expiry, attempt count and single use. Login issues a role-checked JWT cookie. Origin and custom-header checks protect writes. Public profiles expose an allowlist. |
 | 2 · Scheduling | Luxon generates six weeks of slots in India time. The client renders local dates. MongoDB document version checks let only one conflicting booking save. Overrides, blocks, buffers and waitlist events all use the same slot calculation. |
 | 3 · CRM | Each practice stores its own client records. Intake answers, consent version and server time are captured on the first booking. The therapist can search and sort, edit tags and archive clients. |
-| 4 · Billing | The server calculates paise amounts. In provider mode only a signed captured-payment webhook settles an order. Replays do not add credits. Each invoice is rendered on demand from the payment record. |
+| 4 · Billing | The server calculates paise amounts. In provider mode only a signed captured-payment webhook settles an order. Replays do not add credits. Settlement generates and stores the invoice PDF. Older paid records without a PDF can still render one on download. |
 | 5 · Documentation | The API removes private notes before sending client sessions. Freeform text supports bold and italic with a toolbar and parsed markup. SOAP and DAP use structured fields. No raw note HTML is executed. |
 | 6 · Communication | Authenticated Socket.IO events trigger a fresh authorized message fetch. Typing and read receipts are scoped to a practice relationship. Bookings, payments, due reminders and outcomes appear in a simulated notification queue. |
 | 7 · Plans | SubscriptionTierConfig stores caps, prices and feature flags. canAccess controls new active clients, templates and analytics. MongoDB groups monthly payments and computes active clients and no-shows. |
@@ -44,7 +55,7 @@ The model called Therapist stores both account roles to preserve the existing co
 
 ## Checks
 
-Stop local demo servers before running the Chrome suite. It starts its own isolated servers on ports 5000 and 5173 and requires desktop Chrome.
+The Chrome suite starts its own isolated servers on ports 5100 and 5273 and requires desktop Chrome.
 
     npm.cmd test --prefix unfazed-backend
     npm.cmd run mongo-test --prefix unfazed-backend
@@ -63,4 +74,4 @@ Use only a dedicated empty project database and approved test accounts. Preserve
 - Set PORT, NODE_ENV, FRONTEND_URL (exact origin without trailing slash), MONGO_URI, independent random JWT_SECRET and OTP_SECRET, JWT_EXPIRES_IN, EMAIL_USER and EMAIL_PASS (Gmail app password). The regular connection selects the database named unfazed. Configure the mail account before signup.
 - Use only Razorpay test credentials in RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET. Configure a separate RAZORPAY_WEBHOOK_SECRET for payment.captured at **/api/webhook** on the public HTTPS API. Set test auto-capture. The server rejects live key prefixes. No secrets belong in Vite.
 - VITE_API_BASE_URL defaults to http://localhost:5000/api in development and /api in production. Vite uses port 5173 strictly. The Render blueprint builds both projects and serves the SPA and API together. Set SERVE_UI=true for this layout, and TRUST_PROXY_HOPS=1 only behind exactly one trusted proxy. Use HTTPS and a WebSocket-capable host. Public deployment requires owner approval.
-- The plan switch is disabled outside the sandbox. Outside the demo an operator assigns a configured plan. WhatsApp is a stub. Checkout follows reservation, so an unpaid booking remains until cancelled. There are no automated refunds, video calls or subscription billing. Invoice GST is a zero-rate training example. See STATUS.md for verification boundaries.
+- The plan switch is disabled outside the sandbox. Outside the demo an operator assigns a configured plan. WhatsApp is a stub. An unpaid reservation expires after 15 minutes or at the session start, whichever comes first. A late capture is flagged for review. There are no automated refunds, video calls or subscription billing. Invoice GST is a zero-rate training example. See STATUS.md for verification boundaries.
