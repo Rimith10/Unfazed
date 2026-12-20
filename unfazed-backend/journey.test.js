@@ -46,6 +46,10 @@ test('Unfazed journey',async t=>{
  await c.post('/api/notes').send({id}).expect(403)
  assert(!JSON.stringify(await desk()).includes('private-example'))
  assert(JSON.stringify(await desk()).includes('shared-example'))
+ await c.post('/api/chat').send({slug:me.slug,body:'Demo message'}).expect(200)
+ const messages=(await a.get('/api/chat?slug='+me.slug+'&client='+(await desk()).sessions[0].client)).body
+ assert.equal(messages[0].body,'Demo message')
+ assert(!JSON.stringify(messages).includes('private-example'))
  await post('logout',{}).expect(200)
  await a.get(auth+'me').expect(401)
 })

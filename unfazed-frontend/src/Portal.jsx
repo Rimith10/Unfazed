@@ -1,4 +1,5 @@
 import {useState,useEffect} from 'react'
+import {io} from 'socket.io-client'
 import {api,base} from './api'
 import SearchBar from './components/searchbar'
 import './portal.css'
@@ -66,6 +67,19 @@ function Booking({p,user}){
  <label>Service<select name="service">{p.services.map(s=><option key={s}>{s}</option>)}</select></label>
  </Form>:<><p>{days[day].map(local).join(' · ')}</p><a href="/login">Log in as a client to book</a></>}</>
 }
+function Chat({slug,client=''}){
+ const [messages,set]=useState([]),[error,fail]=useState('')
+ useEffect(()=>{
+ let active=true
+ const socket=io(new URL(base,location.href).origin,{withCredentials:true,transports:['websocket']})
+ const refresh=()=>api('/chat?'+new URLSearchParams({slug,client})).then(rows=>{if(active){set(rows);fail('')}}).catch(e=>fail(e.message))
+ socket.on('connect',refresh).on('messages',refresh).on('connect_error',()=>fail('Realtime unavailable. Refresh for updates.'))
+ refresh()
+ return ()=>{active=false;socket.disconnect()}
+ },[slug,client])
+ return <details><summary>Practice chat</summary><div role="log">{messages.length?messages.map(m=><p key={m._id}><strong>{m.from}</strong> · {local(m.sent)}<br/>{m.body}</p>):'No messages yet.'}</div>{error}
+ <Form label="Send" save={async(d,form)=>{await api('/chat',{...d,slug,client});form.reset();set(await api('/chat?'+new URLSearchParams({slug,client})));return 'Sent'}}><label>Message<input name="body" maxLength={1500} required/></label></Form></details>
+}
 function Notes({s,edit=false}){
  const [format,set]=useState('Freeform')
  return <>{s.notes.map(n=><div key={n._id}><strong>{n.type} · {n.format} · {local(n.created)}</strong><p>{n.body.split(/(\*\*[^*]+\*\*|_[^_]+_)/g).map((v,i)=>i%2?(v.startsWith('_')?<em key={i}>{v.slice(1,-1)}</em>:<b key={i}>{v.slice(2,-2)}</b>):v)}</p></div>)}
@@ -99,7 +113,7 @@ function Clients({p}){
  }).filter(c=>[c.name,c.tags,c.status,c.last?local(c.last):''].join(' ').toLowerCase().includes(query.toLowerCase())).sort((a,b)=>order==='last'?b.last-a.last:a[order].localeCompare(b[order]))
  return <section><h2>Clients</h2><label>Filter by name, date, status or tags<input type="search" value={query} onChange={e=>set(e.target.value)}/></label><label>Sort by<select onChange={e=>sort(e.target.value)}>{['name','last','status','tags'].map(k=><option key={k}>{k}</option>)}</select></label>
  {!rows.length?'No matching clients':<div style={{overflowX:'auto'}}><table style={{width:'100%',textAlign:'left'}}><thead><tr><th>Name</th><th>Last session</th><th>Status</th><th>Tags</th></tr></thead><tbody>{rows.map(c=><tr key={c.client}><td><a href={'#c'+c.client}>{c.name}</a></td><td>{c.last?local(c.last):'—'}</td><td>{c.status}</td><td>{c.tags}</td></tr>)}</tbody></table></div>}
- {rows.map(c=><article key={c.client} id={'c'+c.client}><h2>{c.name}</h2><p>{c.city} · Age {c.age}</p><p>Concern · {c.concern}</p><p>History · {c.history}</p><small>Consent {c.consentVersion} · {local(c.consentAt)}</small>
+ {rows.map(c=><article key={c.client} id={'c'+c.client}><h2>{c.name}</h2><Chat slug={p.slug} client={c.client}/><p>{c.city} · Age {c.age}</p><p>Concern · {c.concern}</p><p>History · {c.history}</p><small>Consent {c.consentVersion} · {local(c.consentAt)}</small>
  <Form label="Update client" save={async d=>{await api('/client',{...d,client:c.client});reload()}}><label>Tags<input name="tags" defaultValue={c.tags}/></label><label>Status<select name="status" defaultValue={c.status}><option>active</option><option>archived</option></select></label></Form>
  {c.historyRows.map(s=><div key={s._id}><p>{local(s.time)} · {s.status} · ₹{s.fee} · {s.payment?'Paid':'Unpaid'}</p><Notes s={s}/></div>)}</article>)}</section>
 }
@@ -108,6 +122,7 @@ function Desk({user}){
  useEffect(()=>{api('/desk').then(set).catch(e=>fail(e.message))},[])
  if(!rows)return err||'Loading…'
  return <>{!rows.length&&<p>No appointments yet. <a href="/#search">Browse therapists</a></p>}{rows.map(p=><div key={p.slug}>
+ <section><h2>Updates · {p.owner}</h2>{p.events.slice().reverse().map(e=><p key={e._id}>{local(e.due)} · {e.title}</p>)}{!user.profile&&<Chat slug={p.slug}/>}</section>
  {user.profile&&<><Hours p={p}/><Clients p={p}/></>}<section><h2>{p.owner} · Appointments</h2>{!p.sessions.length&&'No bookings yet.'}{p.sessions.map(s=><article key={s._id}>{s.name} · {local(s.time)} · {s.service} · {s.status} · ₹{s.fee}
  {s.payment?' · Paid':!user.profile?<Checkout s={s} p={p}/>:' · Unpaid'}
  <Notes s={s} edit={!!user.profile}/>{user.profile&&s.status==='confirmed'&&<Form label="Update session" save={async d=>{await api('/outcome',{...d,id:s._id});reload()}}><label>Outcome<select name="status" required defaultValue=""><option value="">Choose outcome</option><option>completed</option><option>no-show</option><option>cancelled</option></select></label></Form>}</article>)}</section><section><h2 id='billing'>Billing & packages</h2>{!p.payments.length&&'No payments yet.'}{p.payments.map(x=><article key={x._id}>{x.simulation?'Simulation':'Test'} · {x.status} · ₹{x.amount/100} · {x.units} sessions

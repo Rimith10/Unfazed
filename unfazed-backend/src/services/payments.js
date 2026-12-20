@@ -20,7 +20,7 @@ function settle(p,pay,id){
  pay.transaction=id;pay.paidAt=new Date()
  if(s.status==='cancelled'||s.payment){pay.status='review';return}
  pay.status='paid';pay.left=pay.units-1;pay.expiry=new Date(Date.now()+config.validDays*86400000)
- s.payment=pay.order
+ s.payment=pay.order;require('./notifications').notify(p,s,'Payment recorded · '+(pay.simulation?'simulation':'test'))
 }
 function webhook(Practice){
  return async(req,res)=>{

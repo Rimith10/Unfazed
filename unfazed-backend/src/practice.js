@@ -10,7 +10,9 @@ const Client={client:String,name:String,age:Number,city:String,concern:String,hi
 const billing=require('./services/payments')
 const SessionNote={type:{type:String,enum:['private','shared']},format:String,body:String,created:Date}
 const Session={notes:[SessionNote],payment:String,client:String,name:String,service:String,fee:Number,time:Number,duration:Number,buffer:Number,status:String}
-const Practice=mongoose.model('Practice',new mongoose.Schema({_id:mongoose.Schema.Types.ObjectId,hours:Object,payments:[billing.Payment],clients:[Client],sessions:[Session]},{minimize:false,optimisticConcurrency:true}))
+const notices=require('./services/notifications')
+const Message={client:String,from:String,body:String,sent:Date}
+const Practice=mongoose.model('Practice',new mongoose.Schema({_id:mongoose.Schema.Types.ObjectId,hours:Object,messages:[Message],events:[notices.event],payments:[billing.Payment],clients:[Client],sessions:[Session]},{minimize:false,optimisticConcurrency:true}))
 const published={isActive:true,isEmailVerified:true,isProfileComplete:true,role:'therapist'}
 const visible='name qualification bio specializations languages fee services slug -_id'
 router.get('/profiles',async(req,res)=>{
@@ -65,7 +67,7 @@ router.get('/desk',async({user},res)=>{
  for(const p of practices){
  const owner=await User.findById(p.id)
  const mine=s=>therapist||s.client===user.id
- rows.push({slug:owner.slug,owner:owner.name,...(therapist?{hours:p.hours,times:slots(p)}:{}),sizes:billing.config.sizes,demo:!!res.app.locals.demo,payments:p.payments.filter(mine),clients:therapist?p.clients:[],sessions:p.sessions.filter(mine).map(s=>({...s.toObject(),notes:s.notes.filter(n=>therapist||n.type==='shared')}))})
+ rows.push({slug:owner.slug,owner:owner.name,...(therapist?{hours:p.hours,times:slots(p)}:{}),events:p.events.filter(e=>mine(e)&&e.due<=Date.now()),sizes:billing.config.sizes,demo:!!res.app.locals.demo,payments:p.payments.filter(mine),clients:therapist?p.clients:[],sessions:p.sessions.filter(mine).map(s=>({...s.toObject(),notes:s.notes.filter(n=>therapist||n.type==='shared')}))})
  }
  res.json(rows)
 })
@@ -83,7 +85,7 @@ router.post('/book',async(req,res)=>{
  }else record.status='active'
  const {duration,buffer}=p.hours
  p.sessions.push({client:user.id,name:user.name,service:d.service,fee:owner.fee,time:+d.time,duration,buffer,status:'confirmed'})
- await p.save();res.json({id:p.sessions.at(-1).id})
+ notices.booked(p,p.sessions.at(-1));await p.save();res.json({id:p.sessions.at(-1).id})
 })
 
 router.post('/client',async({user,body:d},res)=>{
@@ -97,7 +99,7 @@ router.post('/outcome',async({user,body:d},res)=>{
  const p=await own(user),s=p.sessions.id(text(d.id))
  check(s&&s.status==='confirmed'&&['cancelled','completed','no-show'].includes(d.status),'Invalid appointment')
  check(d.status==='cancelled'||s.time<=Date.now(),'Session has not started yet')
- s.status=d.status;await p.save();res.json({})
+ s.status=d.status;notices.outcome(p,s);await p.save();res.json({})
 })
 router.post('/checkout',async(req,res)=>{
  const {user,body:d}=req
@@ -136,5 +138,22 @@ router.post('/notes',async({user,body:d},res)=>{
  check(s&&['private','shared'].includes(d.type)&&['Freeform','SOAP','DAP'].includes(d.format),'Invalid note')
  s.notes.push({body:text(d.body,8000),type:d.type,format:d.format,created:new Date()})
  await p.save();res.json({})
+})
+async function thread(req){
+ const d=req.method==='GET'?req.query:req.body
+ const owner=await User.findOne({slug:text(d.slug),role:'therapist',isActive:true})
+ const p=owner&&await Practice.findById(owner.id)
+ const client=req.user.role==='client'?req.user.id:text(d.client)
+ check(p&&(req.user.id===client||req.user.id===p.id)&&p.clients.some(c=>c.client===client),'Conversation unavailable',403)
+ return {p,client}
+}
+router.get('/chat',async(req,res)=>{
+ const {p,client}=await thread(req)
+ res.json(p.messages.filter(m=>m.client===client))
+})
+router.post('/chat',async(req,res)=>{
+ const {p,client}=await thread(req)
+ p.messages.push({client,from:req.user.role,body:text(req.body.body,1500),sent:new Date()})
+ await p.save();req.app.locals.changed?.(p.id,client);res.json({})
 })
 module.exports={router,Practice,User,check,text}

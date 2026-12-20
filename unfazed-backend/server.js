@@ -9,7 +9,7 @@ async function startServer() {
 
   await connectDB()
 
-  app.listen(PORT, () => {
+  require('./src/realtime')(app,PORT).on('listening', () => {
     console.log('--------------------------------')
     console.log('Unfazed Backend Started')
     console.log(`Server: http://localhost:${PORT}`)

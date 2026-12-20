@@ -56,4 +56,4 @@ async function seed(){
  }
 }
 module.exports={start,seed}
-if(require.main===module)start(process.argv.includes('--mongo')).then(async({app})=>{await seed();app.listen(5000,'localhost',()=>console.log('Local demo ready'))})
+if(require.main===module)start(process.argv.includes('--mongo')).then(async({app})=>{await seed();require('./src/realtime')(app,5000,'localhost').on('listening',()=>console.log('Local demo ready'))})
