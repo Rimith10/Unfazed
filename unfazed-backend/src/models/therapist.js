@@ -2,7 +2,7 @@ const mongoose = require('mongoose')
 
 const therapistSchema = new mongoose.Schema(
   {
-    role:{type:String,enum:['client','therapist'],default:'therapist'},
+    plan:String,role:{type:String,enum:['client','therapist'],default:'therapist'},
     name: {
       type: String,
       required: [true, 'Full name is required'],

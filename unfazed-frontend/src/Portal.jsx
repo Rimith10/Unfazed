@@ -12,7 +12,7 @@ export function Form({children,save,label='Save'}){
  set(true);say('')
  try{say(await save(Object.fromEntries(new FormData(form)),form)||'Saved')}
  catch(err){say(err.message)}finally{set(false)}
- }}><fieldset disabled={busy}>{children}<button>{busy?'Working…':label}</button></fieldset><p role="status">{msg}</p></form>
+ }}><fieldset disabled={busy}>{children}<button>{busy?'Working…':label}</button></fieldset><p role="status">{msg} {/upgrade/i.test(msg)&&<a href="/pricing">View plans</a>}</p></form>
 }
 function Auth(){
  const [step,go]=useState(path==='signup'?'register':path),[hint,set]=useState('')
@@ -138,10 +138,22 @@ function Directory({user}){
  {error||(!data?'Searching…':!data.length?'No matching profiles. Try fewer filters.':data.map(p=><section key={p.slug}><h1>{p.name}</h1><p>{p.qualification} · {p.languages.join(', ')}</p><p>{p.bio}</p><strong>{p.specializations.join(' · ')}</strong><div className="gridbox">{p.services.map(s=><article key={s}><h2>{s}</h2>₹{p.fee} per session</article>)}</div>
  {search?<a href={'/'+p.slug}>View practice →</a>:<Booking p={p} user={user}/>}</section>))}</>
 }
-function Dashboard({user}){return user?<><h1>{user.name}</h1><Desk user={user}/>{user.profile&&<Editor user={user}/>}</>:<a href="/login">Log in to continue</a>}
+function Plans({user}){
+ const [plans,set]=useState([]),[error,fail]=useState('')
+ useEffect(()=>{api('/plans').then(set).catch(e=>fail(e.message))},[])
+ return <section><h1>Practice plans</h1>{error}<div className="gridbox">{plans.map(p=><article key={p.name}><h2>{p.name}</h2><strong>₹{p.monthly} / month</strong><p>{p.clients} active clients</p>{p.templates&&<p>SOAP & DAP templates</p>}{p.analytics&&<p>Practice analytics</p>}</article>)}</div>
+ {user?.profile&&user.demo&&<Form label="Switch demo plan" save={async d=>{await api('/plan',d);location.assign('/dashboard')}}><label>Simulated subscription<select name="plan" defaultValue={user.profile.plan}>{plans.map(p=><option key={p.name}>{p.name}</option>)}</select></label></Form>}</section>
+}
+function Analytics(){
+ const [data,set]=useState(),[message,fail]=useState('')
+ useEffect(()=>{api('/analytics').then(set).catch(e=>fail(e.message))},[])
+ return <section><h2>Practice analytics</h2>{data?<><p>{data.active} active clients · No-shows {data.noShow===null?'Awaiting outcomes':data.noShow.toFixed(1)+'%'}</p><h2>Monthly revenue · {data.demo?'simulation':'test'}</h2>
+ {data.revenue.length?data.revenue.map(r=><p key={r._id}>{r._id} <meter value={r.total} max={Math.max(...data.revenue.map(x=>x.total))}/> ₹{r.total}</p>):'No payments yet.'}</>:message} <a href="/pricing">Compare plans</a></section>
+}
+function Dashboard({user}){return user?<><h1>{user.name}</h1>{user.profile&&<Analytics/>}<Desk user={user}/>{user.profile&&<Editor user={user}/>}</>:<a href="/login">Log in to continue</a>}
 export default function Portal(){
  const [user,set]=useState()
  useEffect(()=>{api('/auth/me').then(r=>set(r.therapist)).catch(()=>set(null))},[])
  return <main className="portal"><nav><a href="/">🌿 Unfazed</a><a href="/#search">Find a Therapist</a>{user?<><a href="/dashboard">Dashboard</a><button onClick={async()=>{await api('/auth/logout',{});location.assign('/')}}>Log out</button></>:<a href="/login">Log in</a>}</nav><small>Student demo · Use fictional details only</small>
- {['login','signup','register','verify'].includes(path)?<Auth/>:user===undefined?'Loading…':path==='dashboard'?<Dashboard user={user}/>:<Directory user={user}/>}</main>
+ {['login','signup','register','verify'].includes(path)?<Auth/>:user===undefined?'Loading…':path==='pricing'?<Plans user={user}/>:path==='dashboard'?<Dashboard user={user}/>:<Directory user={user}/>}</main>
 }

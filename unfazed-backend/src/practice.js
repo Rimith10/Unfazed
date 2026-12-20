@@ -36,6 +36,8 @@ router.get('/profiles',async(req,res)=>{
  }
  res.json(result)
 })
+const {Tier,canAccess}=require('./services/entitlements')
+router.get('/plans',async(req,res)=>res.json(await Tier.find().sort({monthly:1})))
 router.use(protect)
 router.use((req,res,next)=>{req.user=req.therapist;next()})
 router.post('/profile',async({user,body:d},res)=>{
@@ -79,6 +81,7 @@ router.post('/book',async(req,res)=>{
  const p=await Practice.findById(owner.id)
  check(slots(p).includes(+d.time),'Slot unavailable. Refresh and choose another.',409)
  let record=p.clients.find(c=>c.client===user.id)
+ if(record?.status!=='active')await capacity(p)
  if(!record){
  check(d.consent==='on'&&Number.isInteger(+d.age)&&+d.age>=18&&+d.age<=120,'Complete intake and consent')
  p.clients.push({client:user.id,name:user.name,age:+d.age,city:text(d.city),concern:text(d.concern,1500),history:text(d.history,1500),consentAt:new Date(),consentVersion:'demo-v1',tags:'',status:'active'})
@@ -92,6 +95,7 @@ router.post('/client',async({user,body:d},res)=>{
  const p=await own(user),c=p.clients.find(c=>c.client===d.client)
  check(c,'Unknown client',404)
  check(['active','archived'].includes(d.status)&&typeof d.tags==='string'&&d.tags.length<=150)
+ if(d.status==='active'&&c.status!=='active')await capacity(p)
  c.status=d.status;c.tags=d.tags
  await p.save();res.json({})
 })
@@ -136,6 +140,7 @@ router.get('/invoice/:id',async({user,params},res)=>{
 router.post('/notes',async({user,body:d},res)=>{
  const p=await own(user),s=p.sessions.id(text(d.id))
  check(s&&['private','shared'].includes(d.type)&&['Freeform','SOAP','DAP'].includes(d.format),'Invalid note')
+ if(d.format!=='Freeform')check(await canAccess(user.id,'templates'),'Upgrade your plan for structured templates.',403)
  s.notes.push({body:text(d.body,8000),type:d.type,format:d.format,created:new Date()})
  await p.save();res.json({})
 })
@@ -155,5 +160,23 @@ router.post('/chat',async(req,res)=>{
  const {p,client}=await thread(req)
  p.messages.push({client,from:req.user.role,body:text(req.body.body,1500),sent:new Date()})
  await p.save();req.app.locals.changed?.(p.id,client);res.json({})
+})
+async function capacity(p){
+ check(await canAccess(p.id,'clients',p.clients.filter(c=>c.status==='active').length),'Active client limit reached. Practice owner can upgrade.',403)
+}
+router.post('/plan',async(req,res)=>{
+ check(req.app.locals.demo&&req.user.role==='therapist','Demo only',403)
+ const plan=text(req.body.plan)
+ check(await Tier.exists({name:plan}))
+ req.user.plan=plan;await req.user.save();res.json({})
+})
+router.get('/analytics',async({user},res)=>{
+ check(user.role==='therapist'&&await canAccess(user.id,'analytics'),'Upgrade your plan for practice analytics.',403)
+ const [result]=await Practice.aggregate([{$match:{_id:user._id}},{$facet:{
+ revenue:[{$unwind:'$payments'},{$match:{'payments.status':'paid'}},{$group:{_id:{$dateToString:{format:'%Y-%m',date:'$payments.paidAt',timezone:'+05:30'}},total:{$sum:{$divide:['$payments.amount',100]}}}},{$sort:{_id:1}}],
+ active:[{$unwind:'$clients'},{$match:{'clients.status':'active'}},{$count:'n'}],
+ attendance:[{$unwind:'$sessions'},{$match:{'sessions.status':{$in:['completed','no-show']}}},{$group:{_id:null,rate:{$avg:{$cond:[{$eq:['$sessions.status','no-show']},100,0]}}}}]
+ }}])
+ res.json({revenue:result?.revenue||[],active:result?.active[0]?.n||0,noShow:result?.attendance[0]?.rate??null,demo:!!res.app.locals.demo})
 })
 module.exports={router,Practice,User,check,text}

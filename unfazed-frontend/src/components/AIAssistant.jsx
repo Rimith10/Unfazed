@@ -101,7 +101,7 @@ function AIAssistant() {
       text.includes('register') ||
       text.includes('become a therapist')
     ) {
-      return 'We would love to have you on Unfazed! You can explore the For Therapists section to discover our practice management tools. Registration is coming soon.'
+      return 'We would love to have you on Unfazed! You can explore the For Therapists section to discover our practice management tools. Choose Get Started and select Therapist.'
     }
 
     if (
@@ -126,7 +126,7 @@ function AIAssistant() {
       text.includes('appointment') ||
       text.includes('schedule')
     ) {
-      return 'Booking a session will be simple! Choose your therapist, select an available time and confirm your appointment. Our booking system is currently under development.'
+      return 'Booking a session will be simple! Choose your therapist, select an available time and confirm your appointment. Sign in with a client account to book.'
     }
 
     if (
@@ -143,7 +143,7 @@ function AIAssistant() {
       text.includes('counsellor') ||
       text.includes('psychologist')
     ) {
-      return 'You can explore our Find a Therapist section and choose your preferred language, session fee and availability. Therapist search results are coming soon.'
+      return 'You can explore our Find a Therapist section and choose your preferred language, session fee and availability.'
     }
 
     if (
@@ -151,7 +151,7 @@ function AIAssistant() {
       text.includes('refund') ||
       text.includes('upi')
     ) {
-      return 'Our online payment system is currently under development. Please do not share bank details, card numbers, OTPs or UPI PINs in this chat.'
+      return 'Checkout uses test payments only. Please do not share bank details, card numbers, OTPs or UPI PINs in this chat.'
     }
 
     if (
@@ -214,7 +214,7 @@ function AIAssistant() {
     setInput('')
     setThinking(true)
 
-    const delay = 1200 + Math.random() * 1200
+    const delay = 1200 + (userMessage.length % 20) * 60
 
     timerRef.current = setTimeout(() => {
 
@@ -295,7 +295,7 @@ function AIAssistant() {
                   </h3>
 
                   <p className="text-xs text-white/80 mt-1">
-                    Virtual Assistant · Demo
+                    Scripted help · Demo
                   </p>
                 </div>
 

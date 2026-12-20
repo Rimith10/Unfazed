@@ -74,7 +74,7 @@ app.get('/api/auth/me', protect, (req, res) => {
   res.status(200).json({
     success: true,
     therapist: {
-      profile:req.therapist.role==='therapist'?req.therapist:undefined,role:req.therapist.role,id: req.therapist._id,
+      demo:!!app.locals.demo,profile:req.therapist.role==='therapist'?req.therapist:undefined,role:req.therapist.role,id: req.therapist._id,
       name: req.therapist.name,
       email: req.therapist.email,
       slug: req.therapist.slug,

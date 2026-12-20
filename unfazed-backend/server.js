@@ -8,6 +8,7 @@ const PORT = process.env.PORT || 5000
 async function startServer() {
 
   await connectDB()
+  await require('./src/services/entitlements').configure()
 
   require('./src/realtime')(app,PORT).on('listening', () => {
     console.log('--------------------------------')

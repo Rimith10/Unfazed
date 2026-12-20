@@ -50,6 +50,12 @@ test('Unfazed journey',async t=>{
  const messages=(await a.get('/api/chat?slug='+me.slug+'&client='+(await desk()).sessions[0].client)).body
  assert.equal(messages[0].body,'Demo message')
  assert(!JSON.stringify(messages).includes('private-example'))
+ await a.get('/api/analytics').expect(403)
+ await a.post('/api/notes').send({id,type:'private',format:'SOAP',body:'Test'}).expect(403)
+ await a.post('/api/plan').send({plan:'Practice'}).expect(200)
+ const stats=(await a.get('/api/analytics').expect(200)).body
+ assert.equal(stats.active,1)
+ assert.equal(stats.revenue[0].total,1500)
  await post('logout',{}).expect(200)
  await a.get(auth+'me').expect(401)
 })

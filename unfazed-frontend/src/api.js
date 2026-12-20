@@ -5,4 +5,4 @@ export async function api(path,data){
 try{return (await (data===undefined?client.get(path):client.post(path,data))).data}
 catch(e){const r=e.response?.data
 if(r?.pending)return r
-throw Error(r?.message||r?.errors?.[0]?.message||(e.response?'Request failed. Check your details.':'Cannot reach Unfazed. Please retry.'))}}
+throw Error(r?.message||r?.errors?.[0]?.message||(e.response?'Request failed. Check your details.':'Cannot reach Unfazed. Please retry.'),{cause:e})}}

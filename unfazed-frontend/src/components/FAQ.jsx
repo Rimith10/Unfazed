@@ -21,7 +21,7 @@ function FAQ() {
     },
     {
       question: 'How can I join Unfazed as a therapist?',
-      answer: 'Therapist registration is coming soon. You will be able to create a professional profile and manage your practice.'
+      answer: 'Select Get Started, choose Therapist and verify your email to create a professional profile and manage your practice.'
     },
     {
       question: 'Can I speak to someone in my preferred language?',
@@ -29,7 +29,7 @@ function FAQ() {
     },
     {
       question: 'What can the AI assistant help me with?',
-      answer: 'The planned AI assistant will help with platform navigation, booking queries and support requests. It will not provide diagnosis or treatment.'
+      answer: 'Aura is a scripted demo that helps with platform navigation, booking queries and support requests. It will not provide diagnosis or treatment.'
     }
   ]
 

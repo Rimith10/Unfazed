@@ -43,6 +43,7 @@ async function start(real=false){
  await mongoose.connect(db.getUri('unfazed_test'))
  await Promise.all(Object.values(mongoose.models).map(m=>m.init()))
  }else Object.values(mongoose.models).forEach(memory)
+ await require('./src/services/entitlements').configure()
  return {app,close:async()=>{if(db){await mongoose.disconnect();await db.stop()}}}
 }
 async function seed(){
