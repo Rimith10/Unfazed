@@ -8,7 +8,8 @@ function fields(s,max){return [...new Set(text(s,500).split(',').map(v=>text(v,m
 const {slots,matches,parse}=require('./schedule')
 const Client={client:String,name:String,age:Number,city:String,concern:String,history:String,consentAt:Date,consentVersion:String,tags:String,status:String}
 const billing=require('./services/payments')
-const Session={payment:String,client:String,name:String,service:String,fee:Number,time:Number,duration:Number,buffer:Number,status:String}
+const SessionNote={type:{type:String,enum:['private','shared']},format:String,body:String,created:Date}
+const Session={notes:[SessionNote],payment:String,client:String,name:String,service:String,fee:Number,time:Number,duration:Number,buffer:Number,status:String}
 const Practice=mongoose.model('Practice',new mongoose.Schema({_id:mongoose.Schema.Types.ObjectId,hours:Object,payments:[billing.Payment],clients:[Client],sessions:[Session]},{minimize:false,optimisticConcurrency:true}))
 const published={isActive:true,isEmailVerified:true,isProfileComplete:true,role:'therapist'}
 const visible='name qualification bio specializations languages fee services slug -_id'
@@ -64,7 +65,7 @@ router.get('/desk',async({user},res)=>{
  for(const p of practices){
  const owner=await User.findById(p.id)
  const mine=s=>therapist||s.client===user.id
- rows.push({slug:owner.slug,owner:owner.name,...(therapist?{hours:p.hours,times:slots(p)}:{}),sizes:billing.config.sizes,demo:!!res.app.locals.demo,payments:p.payments.filter(mine),clients:therapist?p.clients:[],sessions:p.sessions.filter(mine)})
+ rows.push({slug:owner.slug,owner:owner.name,...(therapist?{hours:p.hours,times:slots(p)}:{}),sizes:billing.config.sizes,demo:!!res.app.locals.demo,payments:p.payments.filter(mine),clients:therapist?p.clients:[],sessions:p.sessions.filter(mine).map(s=>({...s.toObject(),notes:s.notes.filter(n=>therapist||n.type==='shared')}))})
  }
  res.json(rows)
 })
@@ -129,5 +130,11 @@ router.get('/invoice/:id',async({user,params},res)=>{
  const pay=p?.payments.id(params.id)
  check(pay&&pay.status==='paid'&&(user.id===p.id||user.id===pay.client),'Invoice unavailable',403)
  billing.invoice(res,pay,(await User.findById(p.id)).name,(await User.findById(pay.client)).name)
+})
+router.post('/notes',async({user,body:d},res)=>{
+ const p=await own(user),s=p.sessions.id(text(d.id))
+ check(s&&['private','shared'].includes(d.type)&&['Freeform','SOAP','DAP'].includes(d.format),'Invalid note')
+ s.notes.push({body:text(d.body,8000),type:d.type,format:d.format,created:new Date()})
+ await p.save();res.json({})
 })
 module.exports={router,Practice,User,check,text}

@@ -42,6 +42,10 @@ test('Unfazed journey',async t=>{
  const pay=(await desk()).payments[0]
  assert.equal(pay.left,2)
  await c.get('/api/invoice/'+pay._id).expect('Content-Type',/pdf/).expect(200)
+ for(const type of ['private','shared'])await a.post('/api/notes').send({id,type,format:'Freeform',body:type+'-example'}).expect(200)
+ await c.post('/api/notes').send({id}).expect(403)
+ assert(!JSON.stringify(await desk()).includes('private-example'))
+ assert(JSON.stringify(await desk()).includes('shared-example'))
  await post('logout',{}).expect(200)
  await a.get(auth+'me').expect(401)
 })

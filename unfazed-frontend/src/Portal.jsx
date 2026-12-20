@@ -66,6 +66,18 @@ function Booking({p,user}){
  <label>Service<select name="service">{p.services.map(s=><option key={s}>{s}</option>)}</select></label>
  </Form>:<><p>{days[day].map(local).join(' · ')}</p><a href="/login">Log in as a client to book</a></>}</>
 }
+function Notes({s,edit=false}){
+ const [format,set]=useState('Freeform')
+ return <>{s.notes.map(n=><div key={n._id}><strong>{n.type} · {n.format} · {local(n.created)}</strong><p>{n.body.split(/(\*\*[^*]+\*\*|_[^_]+_)/g).map((v,i)=>i%2?(v.startsWith('_')?<em key={i}>{v.slice(1,-1)}</em>:<b key={i}>{v.slice(2,-2)}</b>):v)}</p></div>)}
+ {edit&&<details><summary>Write note</summary><Form label="Save note" save={async(d,form)=>{
+ if(d.format!=='Freeform')d.body=[...d.format].map(k=>k+' · '+d[k]).join('\n')
+ await api('/notes',{...d,id:s._id});form.reset();reload()
+ }}>
+ <label>Visibility<select name="type"><option>private</option><option>shared</option></select></label>
+ <label>Template<select name="format" onChange={e=>set(e.target.value)}><option>Freeform</option><option>SOAP</option><option>DAP</option></select></label>
+ {format==='Freeform'?<label>Note · **bold** or _italic_<textarea required name="body" rows="6" maxLength={8000}/></label>:[...format].map(k=><label key={k}>{k}<textarea name={k} required maxLength={1800}/></label>)}
+ </Form></details>}</>
+}
 function Checkout({s,p}){
  if(s.payment||s.status!=='confirmed')return null
  const pending=p.payments.find(x=>x.session===s._id&&x.status==='pending')
@@ -89,7 +101,7 @@ function Clients({p}){
  {!rows.length?'No matching clients':<div style={{overflowX:'auto'}}><table style={{width:'100%',textAlign:'left'}}><thead><tr><th>Name</th><th>Last session</th><th>Status</th><th>Tags</th></tr></thead><tbody>{rows.map(c=><tr key={c.client}><td><a href={'#c'+c.client}>{c.name}</a></td><td>{c.last?local(c.last):'—'}</td><td>{c.status}</td><td>{c.tags}</td></tr>)}</tbody></table></div>}
  {rows.map(c=><article key={c.client} id={'c'+c.client}><h2>{c.name}</h2><p>{c.city} · Age {c.age}</p><p>Concern · {c.concern}</p><p>History · {c.history}</p><small>Consent {c.consentVersion} · {local(c.consentAt)}</small>
  <Form label="Update client" save={async d=>{await api('/client',{...d,client:c.client});reload()}}><label>Tags<input name="tags" defaultValue={c.tags}/></label><label>Status<select name="status" defaultValue={c.status}><option>active</option><option>archived</option></select></label></Form>
- {c.historyRows.map(s=><p key={s._id}>{local(s.time)} · {s.status} · ₹{s.fee} · {s.payment?'Paid':'Unpaid'}</p>)}</article>)}</section>
+ {c.historyRows.map(s=><div key={s._id}><p>{local(s.time)} · {s.status} · ₹{s.fee} · {s.payment?'Paid':'Unpaid'}</p><Notes s={s}/></div>)}</article>)}</section>
 }
 function Desk({user}){
  const [rows,set]=useState(),[err,fail]=useState('')
@@ -98,7 +110,7 @@ function Desk({user}){
  return <>{!rows.length&&<p>No appointments yet. <a href="/#search">Browse therapists</a></p>}{rows.map(p=><div key={p.slug}>
  {user.profile&&<><Hours p={p}/><Clients p={p}/></>}<section><h2>{p.owner} · Appointments</h2>{!p.sessions.length&&'No bookings yet.'}{p.sessions.map(s=><article key={s._id}>{s.name} · {local(s.time)} · {s.service} · {s.status} · ₹{s.fee}
  {s.payment?' · Paid':!user.profile?<Checkout s={s} p={p}/>:' · Unpaid'}
- {user.profile&&s.status==='confirmed'&&<Form label="Update session" save={async d=>{await api('/outcome',{...d,id:s._id});reload()}}><label>Outcome<select name="status" required defaultValue=""><option value="">Choose outcome</option><option>completed</option><option>no-show</option><option>cancelled</option></select></label></Form>}</article>)}</section><section><h2 id='billing'>Billing & packages</h2>{!p.payments.length&&'No payments yet.'}{p.payments.map(x=><article key={x._id}>{x.simulation?'Simulation':'Test'} · {x.status} · ₹{x.amount/100} · {x.units} sessions
+ <Notes s={s} edit={!!user.profile}/>{user.profile&&s.status==='confirmed'&&<Form label="Update session" save={async d=>{await api('/outcome',{...d,id:s._id});reload()}}><label>Outcome<select name="status" required defaultValue=""><option value="">Choose outcome</option><option>completed</option><option>no-show</option><option>cancelled</option></select></label></Form>}</article>)}</section><section><h2 id='billing'>Billing & packages</h2>{!p.payments.length&&'No payments yet.'}{p.payments.map(x=><article key={x._id}>{x.simulation?'Simulation':'Test'} · {x.status} · ₹{x.amount/100} · {x.units} sessions
  {x.paidAt&&x.status==='paid'&&<p>{x.left} credits left until {local(x.expiry)} · <a href={base+'/invoice/'+x._id}>Download invoice</a></p>}</article>)}</section></div>)}</>
 }
 function Directory({user}){
