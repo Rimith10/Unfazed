@@ -30,7 +30,8 @@ test('Unfazed journey',async t=>{
  await c.post('/api/hours').send(hours).expect(403)
  const profile=async()=> (await c.get('/api/profiles?slug='+me.slug)).body[0]
  const time=(await profile()).times[0]
- const booking={time,slug:me.slug,service:'Support'}
+ const booking={age:31,city:'Demo',concern:'Fictional',history:'None',consent:'on',time,slug:me.slug,service:'Support'}
+ await c.post('/api/book').send({...booking,consent:''}).expect(400)
  const book=()=>c.post('/api/book').send(booking)
  assert.deepEqual((await Promise.all([book(),book()])).map(r=>r.status).sort(),[200,409])
  assert(!(await profile()).times.includes(time))

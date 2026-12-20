@@ -59,15 +59,32 @@ function Booking({p,user}){
  <div className="gridbox">{Object.keys(days).map(d=><button key={d} aria-pressed={day===d} onClick={()=>choose(d)}>{d}</button>)}</div>
  {user?.role==='client'?<Form label="Confirm booking" save={async d=>{await api('/book',{...d,slug:p.slug});location.assign('/dashboard')}}>
  <label>Time<select key={day} name="time">{days[day].map(t=><option key={t} value={t}>{local(t)}</option>)}</select></label>
+ <details open><summary>First visit intake · skip on return visits</summary>
+ <label>Age<input name="age" type="number" min="18" max="120"/></label><label>City<input name="city"/></label>
+ <label>Presenting concern<textarea name="concern"/></label><label>History<textarea name="history"/></label>
+ <label><input type="checkbox" name="consent"/>I consent to sharing this fictional intake with this practice for the demo (v1).</label></details>
  <label>Service<select name="service">{p.services.map(s=><option key={s}>{s}</option>)}</select></label>
  </Form>:<><p>{days[day].map(local).join(' · ')}</p><a href="/login">Log in as a client to book</a></>}</>
+}
+function Clients({p}){
+ const [query,set]=useState(''),[order,sort]=useState('name')
+ const rows=p.clients.map(c=>{
+ const history=p.sessions.filter(s=>s.client===c.client).sort((a,b)=>b.time-a.time)
+ return {...c,historyRows:history,last:history.find(s=>s.time<=Date.now())?.time||0}
+ }).filter(c=>[c.name,c.tags,c.status,c.last?local(c.last):''].join(' ').toLowerCase().includes(query.toLowerCase())).sort((a,b)=>order==='last'?b.last-a.last:a[order].localeCompare(b[order]))
+ return <section><h2>Clients</h2><label>Filter by name, date, status or tags<input type="search" value={query} onChange={e=>set(e.target.value)}/></label><label>Sort by<select onChange={e=>sort(e.target.value)}>{['name','last','status','tags'].map(k=><option key={k}>{k}</option>)}</select></label>
+ {!rows.length?'No matching clients':<div style={{overflowX:'auto'}}><table style={{width:'100%',textAlign:'left'}}><thead><tr><th>Name</th><th>Last session</th><th>Status</th><th>Tags</th></tr></thead><tbody>{rows.map(c=><tr key={c.client}><td><a href={'#c'+c.client}>{c.name}</a></td><td>{c.last?local(c.last):'—'}</td><td>{c.status}</td><td>{c.tags}</td></tr>)}</tbody></table></div>}
+ {rows.map(c=><article key={c.client} id={'c'+c.client}><h2>{c.name}</h2><p>{c.city} · Age {c.age}</p><p>Concern · {c.concern}</p><p>History · {c.history}</p><small>Consent {c.consentVersion} · {local(c.consentAt)}</small>
+ <Form label="Update client" save={async d=>{await api('/client',{...d,client:c.client});reload()}}><label>Tags<input name="tags" defaultValue={c.tags}/></label><label>Status<select name="status" defaultValue={c.status}><option>active</option><option>archived</option></select></label></Form>
+ {c.historyRows.map(s=><p key={s._id}>{local(s.time)} · {s.status} · ₹{s.fee}</p>)}</article>)}</section>
 }
 function Desk({user}){
  const [rows,set]=useState(),[err,fail]=useState('')
  useEffect(()=>{api('/desk').then(set).catch(e=>fail(e.message))},[])
  if(!rows)return err||'Loading…'
  return <>{!rows.length&&<p>No appointments yet. <a href="/#search">Browse therapists</a></p>}{rows.map(p=><div key={p.slug}>
- {user.profile&&<Hours p={p}/>}<section><h2>{p.owner} · Appointments</h2>{!p.sessions.length&&'No bookings yet.'}{p.sessions.map(s=><article key={s._id}>{s.name} · {local(s.time)} · {s.service} · {s.status} · ₹{s.fee}</article>)}</section></div>)}</>
+ {user.profile&&<><Hours p={p}/><Clients p={p}/></>}<section><h2>{p.owner} · Appointments</h2>{!p.sessions.length&&'No bookings yet.'}{p.sessions.map(s=><article key={s._id}>{s.name} · {local(s.time)} · {s.service} · {s.status} · ₹{s.fee}
+ {user.profile&&s.status==='confirmed'&&<Form label="Update session" save={async d=>{await api('/outcome',{...d,id:s._id});reload()}}><label>Outcome<select name="status" required defaultValue=""><option value="">Choose outcome</option><option>completed</option><option>no-show</option><option>cancelled</option></select></label></Form>}</article>)}</section></div>)}</>
 }
 function Directory({user}){
  const search=path==='search'

@@ -6,8 +6,9 @@ function check(ok,message='Invalid details',status=400){if(!ok)throw Object.assi
 function text(s,max=100){check(typeof s==='string'&&s.trim()&&s.length<=max);return s.trim()}
 function fields(s,max){return [...new Set(text(s,500).split(',').map(v=>text(v,max)))]}
 const {slots,matches,parse}=require('./schedule')
+const Client={client:String,name:String,age:Number,city:String,concern:String,history:String,consentAt:Date,consentVersion:String,tags:String,status:String}
 const Session={client:String,name:String,service:String,fee:Number,time:Number,duration:Number,buffer:Number,status:String}
-const Practice=mongoose.model('Practice',new mongoose.Schema({_id:mongoose.Schema.Types.ObjectId,hours:Object,sessions:[Session]},{minimize:false,optimisticConcurrency:true}))
+const Practice=mongoose.model('Practice',new mongoose.Schema({_id:mongoose.Schema.Types.ObjectId,hours:Object,clients:[Client],sessions:[Session]},{minimize:false,optimisticConcurrency:true}))
 const published={isActive:true,isEmailVerified:true,isProfileComplete:true,role:'therapist'}
 const visible='name qualification bio specializations languages fee services slug -_id'
 router.get('/profiles',async(req,res)=>{
@@ -62,7 +63,7 @@ router.get('/desk',async({user},res)=>{
  for(const p of practices){
  const owner=await User.findById(p.id)
  const mine=s=>therapist||s.client===user.id
- rows.push({slug:owner.slug,owner:owner.name,...(therapist?{hours:p.hours,times:slots(p)}:{}),sessions:p.sessions.filter(mine)})
+ rows.push({slug:owner.slug,owner:owner.name,...(therapist?{hours:p.hours,times:slots(p)}:{}),clients:therapist?p.clients:[],sessions:p.sessions.filter(mine)})
  }
  res.json(rows)
 })
@@ -73,8 +74,27 @@ router.post('/book',async(req,res)=>{
  check(owner&&owner.services.includes(d.service),'Service unavailable',404)
  const p=await Practice.findById(owner.id)
  check(slots(p).includes(+d.time),'Slot unavailable. Refresh and choose another.',409)
+ let record=p.clients.find(c=>c.client===user.id)
+ if(!record){
+ check(d.consent==='on'&&Number.isInteger(+d.age)&&+d.age>=18&&+d.age<=120,'Complete intake and consent')
+ p.clients.push({client:user.id,name:user.name,age:+d.age,city:text(d.city),concern:text(d.concern,1500),history:text(d.history,1500),consentAt:new Date(),consentVersion:'demo-v1',tags:'',status:'active'})
+ }else record.status='active'
  const {duration,buffer}=p.hours
  p.sessions.push({client:user.id,name:user.name,service:d.service,fee:owner.fee,time:+d.time,duration,buffer,status:'confirmed'})
  await p.save();res.json({id:p.sessions.at(-1).id})
+})
+
+router.post('/client',async({user,body:d},res)=>{
+ const p=await own(user),c=p.clients.find(c=>c.client===d.client)
+ check(c,'Unknown client',404)
+ check(['active','archived'].includes(d.status)&&typeof d.tags==='string'&&d.tags.length<=150)
+ c.status=d.status;c.tags=d.tags
+ await p.save();res.json({})
+})
+router.post('/outcome',async({user,body:d},res)=>{
+ const p=await own(user),s=p.sessions.id(text(d.id))
+ check(s&&s.status==='confirmed'&&['cancelled','completed','no-show'].includes(d.status),'Invalid appointment')
+ check(d.status==='cancelled'||s.time<=Date.now(),'Session has not started yet')
+ s.status=d.status;await p.save();res.json({})
 })
 module.exports={router,Practice,User,check,text}
