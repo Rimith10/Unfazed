@@ -1,93 +1,288 @@
-const test=require('node:test'),assert=require('node:assert/strict'),request=require('supertest')
-const {start,seed}=require('./sandbox')
-test('Unfazed journey',async t=>{
- const {app,close}=await start(process.argv.includes('--mongo'));t.after(close)
- const agent=()=>request.agent(app).set('Origin',process.env.FRONTEND_URL).set('X-Unfazed','1')
- const a=agent(),auth='/api/auth/',post=(path,d)=>a.post(auth+path).send(d)
- const d={name:'Dashboard',role:'therapist',email:'test@example.test',password:require('crypto').randomUUID()}
- await a.get(auth+'me').expect(401)
- await request(app).post(auth+'register').send(d).expect(403)
- await post('register',{...d,password:'short'}).expect(400)
- const otp=(await post('register',d).expect(200)).body.demoCode
- await post('register',d).expect(409)
- await post('send-otp',{}).expect(429)
- await agent().post(auth+'verify-otp').send({otp}).expect(401)
- await post('verify-otp',{otp}).expect(200)
- await post('verify-otp',{otp}).expect(401)
- await post('login',d).expect(200)
- const me=(await a.get(auth+'me').expect(200)).body.therapist
- assert.equal(me.slug,'profile-dashboard')
- assert(!me.profile.password_hash)
- await a.post('/api/profile').send({languages:'English',qualification:'Demo',specializations:'Stress',services:'Support',fee:500,bio:'Demo'}).expect(200)
- await seed()
- for(const [q,n] of [['',6],['language=English',5],['fee=1',1],['fee=2',2],['fee=3',2],['fee=4&language=English',0]])assert.equal((await a.get('/api/profiles?'+q).expect(200)).body.length,n,q)
- const hours={days:'1,2,3,4,5,6,7',start:'09:00',end:'14:00',buffer:10,duration:30}
- await a.post('/api/hours').send(hours).expect(200)
- const c=agent(),client={...d,name:'Demo Client',email:'client@example.test',role:'client'}
- const code=(await c.post(auth+'register').send(client)).body.demoCode
- await c.post(auth+'verify-otp').send({otp:code}).expect(200)
- await c.post(auth+'login').send(client).expect(200)
- await c.post('/api/hours').send(hours).expect(403)
- const profile=async()=> (await c.get('/api/profiles?slug='+me.slug)).body[0]
- const time=(await profile()).times[0]
- const booking={age:31,city:'Demo',concern:'Fictional',history:'None',consent:'on',time,slug:me.slug,service:'Support'}
- await c.post('/api/book').send({...booking,consent:''}).expect(400)
- const book=()=>c.post('/api/book').send(booking)
- assert.deepEqual((await Promise.all([book(),book()])).map(r=>r.status).sort(),[200,409])
- assert(!(await profile()).times.includes(time))
- assert.equal((await c.get('/api/desk')).body[0].sessions.length,1)
- const desk=async()=> (await c.get('/api/desk').expect(200)).body[0]
- const id=(await desk()).sessions[0]._id
- await c.post('/api/checkout').send({id,units:3}).expect(200)
- const pay=(await desk()).payments[0]
- assert.equal(pay.left,2)
- await c.get('/api/invoice/'+pay._id).expect('Content-Type',/pdf/).expect(200)
- for(const type of ['private','shared'])await a.post('/api/notes').send({id,type,format:'Freeform',body:type+'-example'}).expect(200)
- await c.post('/api/notes').send({id}).expect(403)
- assert(!JSON.stringify(await desk()).includes('private-example'))
- assert(JSON.stringify(await desk()).includes('shared-example'))
- await c.post('/api/chat').send({slug:me.slug,body:'Demo message'}).expect(200)
- const messages=(await a.get('/api/chat?slug='+me.slug+'&client='+(await desk()).sessions[0].client)).body
- assert.equal(messages[0].body,'Demo message')
- assert(!JSON.stringify(messages).includes('private-example'))
- await a.get('/api/analytics').expect(403)
- await a.post('/api/notes').send({id,type:'private',format:'SOAP',body:'Test'}).expect(403)
- await a.post('/api/plan').send({plan:'Practice'}).expect(200)
- const stats=(await a.get('/api/analytics').expect(200)).body
- assert.equal(stats.active,1)
- assert.equal(stats.revenue[0].total,1500)
- // Cross-account access, including invoice and messages.
- const {Practice,User}=require('./src/practice')
- const other=await User.create({...client,email:'outside@example.test',slug:'outside',password_hash:await require('bcryptjs').hash(client.password,10),isEmailVerified:true})
- const outsider=agent()
- await outsider.post(auth+'login').send({email:other.email,password:client.password}).expect(200)
- await outsider.get('/api/invoice/'+pay._id).expect(403)
- await outsider.get('/api/chat?slug='+me.slug).expect(403)
- assert.deepEqual((await outsider.get('/api/desk')).body,[])
- const later=(await profile()).times[0]
- const otherId=(await c.post('/api/book').send({...booking,time:later}).expect(200)).body.id
- const p=await Practice.findById(me.id)
- p.payments[0].expiry=new Date(0)
- p.payments.push({client:p.sessions[0].client,session:otherId,order:'order_fictional',amount:50000,units:1,status:'pending',simulation:false})
- await p.save()
- await c.post('/api/checkout').send({id:otherId,credit:pay._id}).expect(400)
- const crypto=require('crypto')
- Object.assign(process.env,{RAZORPAY_KEY_ID:'rzp_test_fixture',RAZORPAY_KEY_SECRET:crypto.randomUUID(),RAZORPAY_WEBHOOK_SECRET:crypto.randomUUID()})
- const event=JSON.stringify({event:'payment.captured',payload:{payment:{entity:{id:'pay_fixture',status:'captured',order_id:'order_fictional',amount:50000,currency:'INR'}}}})
- const signature=crypto.createHmac('sha256',process.env.RAZORPAY_WEBHOOK_SECRET).update(event).digest('hex')
- const hook=sig=>request(app).post('/api/webhook').set('x-razorpay-signature',sig).type('json').send(event)
- await hook('bad').expect(403)
- await hook(signature).expect(204)
- await hook(signature).expect(204)
- assert.equal((await desk()).payments.filter(x=>x.transaction==='pay_fixture').length,1)
- assert.equal((await desk()).events.filter(e=>e.title==='Payment recorded · test').length,1)
- const {matches}=require('./src/schedule')
- const {DateTime}=require('luxon')
- const boundary=DateTime.now().setZone('Asia/Kolkata').startOf('day').plus({days:1}).toMillis()
- assert(matches([boundary],'Tomorrow','Asia/Kolkata'))
- assert(matches([boundary-1],'Today','Asia/Kolkata'))
- const {canAccess}=require('./src/services/entitlements')
- assert.equal(await canAccess(me.id,'clients',100),false)
- await post('logout',{}).expect(200)
- await a.get(auth+'me').expect(401)
+const test = require('node:test'),
+  assert = require('node:assert/strict'),
+  request = require('supertest')
+const { start, seed } = require('./sandbox')
+test('Unfazed journey', async (t) => {
+  const { app, close } = await start(process.argv.includes('--mongo'))
+  t.after(close)
+  const agent = () =>
+    request
+      .agent(app)
+      .set('Origin', process.env.FRONTEND_URL)
+      .set('X-Unfazed', '1')
+  const a = agent(),
+    auth = '/api/auth/',
+    post = (path, d) => a.post(auth + path).send(d)
+  const d = {
+    name: 'Dashboard',
+    role: 'therapist',
+    email: 'test@example.test',
+    password: require('crypto').randomUUID(),
+  }
+  await a.get(auth + 'me').expect(401)
+  await request(app)
+    .post(auth + 'register')
+    .send(d)
+    .expect(403)
+  await post('register', { ...d, password: 'short' }).expect(400)
+  const otp = (await post('register', d).expect(200)).body.demoCode
+  await post('register', d).expect(409)
+  await post('send-otp', {}).expect(429)
+  await agent()
+    .post(auth + 'verify-otp')
+    .send({ otp })
+    .expect(401)
+  await post('verify-otp', { otp }).expect(200)
+  await post('verify-otp', { otp }).expect(401)
+  await post('login', d).expect(200)
+  const me = (await a.get(auth + 'me').expect(200)).body.therapist
+  assert.equal(me.slug, 'profile-dashboard')
+  assert(!me.profile.password_hash)
+  await a
+    .post('/api/profile')
+    .send({
+      languages: 'English',
+      qualification: 'Demo',
+      specializations: 'Stress',
+      services: 'Support',
+      fee: 500,
+      bio: 'Demo',
+    })
+    .expect(200)
+  await seed()
+  for (const [q, n] of [
+    ['', 6],
+    ['language=English', 5],
+    ['fee=1', 1],
+    ['fee=2', 2],
+    ['fee=3', 2],
+    ['fee=4&language=English', 0],
+  ])
+    assert.equal(
+      (await a.get('/api/profiles?' + q).expect(200)).body.length,
+      n,
+      q,
+    )
+  const hours = {
+    days: '1,2,3,4,5,6,7',
+    start: '09:00',
+    end: '14:00',
+    buffer: 10,
+    duration: 30,
+  }
+
+  const c = agent(),
+    client = {
+      ...d,
+      name: 'Demo Client',
+      email: 'client@example.test',
+      role: 'client',
+    }
+  const code = (await c.post(auth + 'register').send(client)).body.demoCode
+  await c
+    .post(auth + 'verify-otp')
+    .send({ otp: code })
+    .expect(200)
+  await c
+    .post(auth + 'login')
+    .send(client)
+    .expect(200)
+  await c.post('/api/hours').send(hours).expect(403)
+  await c.post('/api/waitlist').send({ slug: me.slug }).expect(200)
+  await a
+    .post('/api/questions')
+    .send({ questions: ['Preferred name'] })
+    .expect(200)
+  await a.post('/api/hours').send(hours).expect(200)
+  assert(
+    (await c.get('/api/desk')).body[0].events.some((e) =>
+      e.title.includes('opened'),
+    ),
+  )
+  await a
+    .post('/api/hours')
+    .send({ ...hours, end: '08:00' })
+    .expect(400)
+  const profile = async () =>
+    (await c.get('/api/profiles?slug=' + me.slug)).body[0]
+  const first = (await profile()).times[0]
+  await a.post('/api/block').send({ time: first }).expect(200)
+  const time = (await profile()).times[0]
+  assert.equal(time - first, 40 * 60000)
+  assert.equal(
+    (
+      await a.get(
+        '/api/profiles?language=English&fee=2&when=Tomorrow&tz=Asia%2FKolkata',
+      )
+    ).body.some((x) => x.slug === me.slug),
+    true,
+  )
+  const booking = {
+    answer0: 'Alex',
+    age: 31,
+    city: 'Demo',
+    concern: 'Fictional',
+    history: 'None',
+    consent: 'on',
+    time,
+    slug: me.slug,
+    service: 'Support',
+  }
+  await c
+    .post('/api/book')
+    .send({ ...booking, consent: '' })
+    .expect(400)
+  const book = () => c.post('/api/book').send(booking)
+  assert.deepEqual(
+    (await Promise.all([book(), book()])).map((r) => r.status).sort(),
+    [200, 409],
+  )
+  assert(!(await profile()).times.includes(time))
+  assert.equal((await c.get('/api/desk')).body[0].sessions.length, 1)
+  const desk = async () => (await c.get('/api/desk').expect(200)).body[0]
+  const id = (await desk()).sessions[0]._id
+  await c.post('/api/checkout').send({ id, units: 3 }).expect(200)
+  const pay = (await desk()).payments[0]
+  assert.equal(pay.left, 2)
+  await c
+    .get('/api/invoice/' + pay._id)
+    .expect('Content-Type', /pdf/)
+    .expect(200)
+  for (const type of ['private', 'shared'])
+    await a
+      .post('/api/notes')
+      .send({ id, type, format: 'Freeform', body: type + '-example' })
+      .expect(200)
+  await c.post('/api/notes').send({ id }).expect(403)
+  assert(!JSON.stringify(await desk()).includes('private-example'))
+  assert(JSON.stringify(await desk()).includes('shared-example'))
+  await c
+    .post('/api/chat')
+    .send({ slug: me.slug, body: 'Demo message' })
+    .expect(200)
+  const messages = (
+    await a.get(
+      '/api/chat?slug=' +
+        me.slug +
+        '&client=' +
+        (await desk()).sessions[0].client,
+    )
+  ).body
+  assert.equal(messages[0].body, 'Demo message')
+  await a
+    .post('/api/read')
+    .send({ slug: me.slug, client: messages[0].client })
+    .expect(200)
+  assert((await c.get('/api/chat?slug=' + me.slug)).body[0].readAt)
+  assert.equal(
+    (await a.get('/api/desk')).body[0].clients[0].answers[0].value,
+    'Alex',
+  )
+  assert.equal((await desk()).clients.length, 0)
+  assert(!JSON.stringify(messages).includes('private-example'))
+  await a.get('/api/analytics').expect(403)
+  await a
+    .post('/api/notes')
+    .send({ id, type: 'private', format: 'SOAP', body: 'Test' })
+    .expect(403)
+  await a.post('/api/plan').send({ plan: 'Practice' }).expect(200)
+  const stats = (await a.get('/api/analytics').expect(200)).body
+  assert.equal(stats.active, 1)
+  assert.equal(stats.revenue[0].total, 1500)
+  // Cross-account access, including invoice and messages.
+  const { Practice, User } = require('./src/practice')
+  const other = await User.create({
+    ...client,
+    email: 'outside@example.test',
+    slug: 'outside',
+    password_hash: await require('bcryptjs').hash(client.password, 10),
+    isEmailVerified: true,
+  })
+  const outsider = agent()
+  await outsider
+    .post(auth + 'login')
+    .send({ email: other.email, password: client.password })
+    .expect(200)
+  await outsider.get('/api/invoice/' + pay._id).expect(403)
+  await outsider.get('/api/chat?slug=' + me.slug).expect(403)
+  assert.deepEqual((await outsider.get('/api/desk')).body, [])
+  const later = (await profile()).times[0]
+  const otherId = (
+    await c
+      .post('/api/book')
+      .send({ ...booking, time: later })
+      .expect(200)
+  ).body.id
+  const p = await Practice.findById(me.id)
+  p.payments[0].expiry = new Date(0)
+  p.payments.push({
+    client: p.sessions[0].client,
+    session: otherId,
+    order: 'order_fictional',
+    amount: 50000,
+    units: 1,
+    status: 'pending',
+    simulation: false,
+  })
+  await p.save()
+  await c
+    .post('/api/checkout')
+    .send({ id: otherId, credit: pay._id })
+    .expect(400)
+  const crypto = require('crypto')
+  Object.assign(process.env, {
+    RAZORPAY_KEY_ID: 'rzp_test_fixture',
+    RAZORPAY_KEY_SECRET: crypto.randomUUID(),
+    RAZORPAY_WEBHOOK_SECRET: crypto.randomUUID(),
+  })
+  const event = JSON.stringify({
+    event: 'payment.captured',
+    payload: {
+      payment: {
+        entity: {
+          id: 'pay_fixture',
+          status: 'captured',
+          order_id: 'order_fictional',
+          amount: 50000,
+          currency: 'INR',
+        },
+      },
+    },
+  })
+  const signature = crypto
+    .createHmac('sha256', process.env.RAZORPAY_WEBHOOK_SECRET)
+    .update(event)
+    .digest('hex')
+  const hook = (sig) =>
+    request(app)
+      .post('/api/webhook')
+      .set('x-razorpay-signature', sig)
+      .type('json')
+      .send(event)
+  await hook('bad').expect(403)
+  await hook(signature).expect(204)
+  await hook(signature).expect(204)
+  assert.equal(
+    (await desk()).payments.filter((x) => x.transaction === 'pay_fixture')
+      .length,
+    1,
+  )
+  assert.equal(
+    (await desk()).events.filter((e) => e.title === 'Payment recorded · test')
+      .length,
+    1,
+  )
+  const { matches } = require('./src/schedule')
+  const { DateTime } = require('luxon')
+  const boundary = DateTime.now()
+    .setZone('Asia/Kolkata')
+    .startOf('day')
+    .plus({ days: 1 })
+    .toMillis()
+  assert(matches([boundary], 'Tomorrow', 'Asia/Kolkata'))
+  assert(matches([boundary - 1], 'Today', 'Asia/Kolkata'))
+  const { canAccess } = require('./src/services/entitlements')
+  assert.equal(await canAccess(me.id, 'clients', 100), false)
+  await post('logout', {}).expect(200)
+  await a.get(auth + 'me').expect(401)
 })

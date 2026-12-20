@@ -1,0 +1,206 @@
+import { useState } from 'react'
+import { api } from '../api'
+import { local, reload } from './utils'
+import { Form } from './Form'
+import { Chat } from './Chat'
+import { Notes } from './Notes'
+export function Questions({ p }) {
+  const [items, set] = useState(p.questions)
+  function move(from, to) {
+    const copy = [...items]
+    copy.splice(to, 0, ...copy.splice(from, 1))
+    set(copy)
+  }
+  return (
+    <section>
+      <details>
+        <summary>Custom intake questions</summary>
+        <p>First visits only. Drag questions or use the arrows to reorder.</p>
+        <Form
+          label="Publish questions"
+          save={async () => {
+            await api('/questions', { questions: items })
+            return 'Updated'
+          }}
+        >
+          {items.map((q, i) => (
+            <div
+              key={i}
+              draggable
+              onDragStart={(e) =>
+                e.dataTransfer.setData('text/plain', String(i))
+              }
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault()
+                const n = Number(e.dataTransfer.getData('text/plain'))
+                if (items[n] !== undefined) move(n, i)
+              }}
+            >
+              <label>
+                Question {i + 1}
+                <input
+                  value={q}
+                  required
+                  maxLength={120}
+                  onChange={(e) =>
+                    set(items.map((x, j) => (i === j ? e.target.value : x)))
+                  }
+                />
+              </label>
+              <button
+                type="button"
+                aria-label="Move up"
+                disabled={!i}
+                onClick={() => move(i, i - 1)}
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                aria-label="Move down"
+                disabled={i === items.length - 1}
+                onClick={() => move(i, i + 1)}
+              >
+                ↓
+              </button>
+              <button
+                type="button"
+                onClick={() => set(items.filter((_, j) => j !== i))}
+              >
+                Remove
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            disabled={items.length >= 8}
+            onClick={() => set([...items, ''])}
+          >
+            Add question
+          </button>
+        </Form>
+      </details>
+    </section>
+  )
+}
+export function Clients({ p }) {
+  const [query, set] = useState(''),
+    [order, sort] = useState('name')
+  const rows = p.clients
+    .map((c) => {
+      const history = p.sessions
+        .filter((s) => s.client === c.client)
+        .sort((a, b) => b.time - a.time)
+      return {
+        ...c,
+        historyRows: history,
+        last: history.find((s) => s.time <= Date.now())?.time || 0,
+      }
+    })
+    .filter((c) =>
+      [c.name, c.tags, c.status, c.last ? local(c.last) : '']
+        .join(' ')
+        .toLowerCase()
+        .includes(query.toLowerCase()),
+    )
+    .sort((a, b) =>
+      order === 'last' ? b.last - a.last : a[order].localeCompare(b[order]),
+    )
+  return (
+    <section>
+      <h2 id="clients">Clients</h2>
+      <label>
+        Filter by name, date, status or tags
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => set(e.target.value)}
+        />
+      </label>
+      <label>
+        Sort by
+        <select onChange={(e) => sort(e.target.value)}>
+          {['name', 'last', 'status', 'tags'].map((k) => (
+            <option key={k}>{k}</option>
+          ))}
+        </select>
+      </label>
+      {!rows.length ? (
+        'No matching clients'
+      ) : (
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', textAlign: 'left' }}>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Last session</th>
+                <th>Status</th>
+                <th>Tags</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((c) => (
+                <tr key={c.client}>
+                  <td>
+                    <a href={'#c' + c.client}>{c.name}</a>
+                  </td>
+                  <td>{c.last ? local(c.last) : '—'}</td>
+                  <td>{c.status}</td>
+                  <td>{c.tags}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {rows.map((c) => (
+        <article key={c.client} id={'c' + c.client}>
+          <h2>{c.name}</h2>
+          <Chat slug={p.slug} client={c.client} />
+          <p>
+            {c.city} · Age {c.age}
+          </p>
+          <p>Concern · {c.concern}</p>
+          <p>History · {c.history}</p>
+          {c.answers.map((a) => (
+            <p key={a._id}>
+              {a.label} · {a.value}
+            </p>
+          ))}
+          <small>
+            Consent {c.consentVersion} · {local(c.consentAt)}
+          </small>
+          <Form
+            label="Update client"
+            save={async (d) => {
+              await api('/client', { ...d, client: c.client })
+              reload()
+            }}
+          >
+            <label>
+              Tags
+              <input name="tags" defaultValue={c.tags} />
+            </label>
+            <label>
+              Status
+              <select name="status" defaultValue={c.status}>
+                <option>active</option>
+                <option>archived</option>
+              </select>
+            </label>
+          </Form>
+          {c.historyRows.map((s) => (
+            <div key={s._id}>
+              <p>
+                {local(s.time)} · {s.status} · ₹{s.fee} ·{' '}
+                {s.payment ? 'Paid' : 'Unpaid'}
+              </p>
+              <Notes s={s} />
+            </div>
+          ))}
+        </article>
+      ))}
+    </section>
+  )
+}

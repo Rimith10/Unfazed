@@ -5,13 +5,10 @@ const { rateLimit } = require('express-rate-limit')
 const {
   registerTherapist,
   loginTherapist,
-  logoutTherapist
+  logoutTherapist,
 } = require('../controllers/authController')
 
-const {
-  pending,sendOTP,
-  verifyOTP
-} = require('../controllers/otpController')
+const { pending, sendOTP, verifyOTP } = require('../controllers/otpController')
 
 const router = express.Router()
 
@@ -24,8 +21,8 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
   message: {
     success: false,
-    message: 'Too many attempts. Please try again later.'
-  }
+    message: 'Too many attempts. Please try again later.',
+  },
 })
 
 // OTP sending rate limiter
@@ -37,8 +34,8 @@ const otpLimiter = rateLimit({
   legacyHeaders: false,
   message: {
     success: false,
-    message: 'Too many OTP requests. Try again later.'
-  }
+    message: 'Too many OTP requests. Try again later.',
+  },
 })
 
 // OTP verification rate limiter
@@ -50,14 +47,13 @@ const verifyLimiter = rateLimit({
   legacyHeaders: false,
   message: {
     success: false,
-    message: 'Too many verification attempts.'
-  }
+    message: 'Too many verification attempts.',
+  },
 })
 
 // Registration validation
 
 const registerValidation = [
-
   body('name')
     .isString()
     .bail()
@@ -76,40 +72,37 @@ const registerValidation = [
     .isString()
     .bail()
     .isLength({ min: 12 })
-    .withMessage('Password must contain at least 12 characters')
-
+    .withMessage('Password must contain at least 12 characters'),
 ]
 
-const account=rateLimit({windowMs:900000,limit:12,keyGenerator:r=>r.pending?.email||String(r.body?.email).trim().toLowerCase(),message:{message:'Account request limit reached. Try later.'}})
+const account = rateLimit({
+  windowMs: 900000,
+  limit: 12,
+  keyGenerator: (r) =>
+    r.pending?.email ||
+    (typeof r.body?.email === 'string'
+      ? r.body.email.trim().toLowerCase().slice(0, 254)
+      : 'invalid'),
+  message: { message: 'Account request limit reached. Try later.' },
+})
 // Authentication routes
 
 router.post(
   '/register',
-  authLimiter, account,
+  authLimiter,
+  account,
   registerValidation,
-  registerTherapist
+  registerTherapist,
 )
 
-router.post(
-  '/login',
-  authLimiter, account,
-  loginTherapist
-)
+router.post('/login', authLimiter, account, loginTherapist)
 
 router.post('/logout', logoutTherapist)
 
 // OTP routes
 
-router.post(
-  '/send-otp',
-  otpLimiter,pending,account,
-  sendOTP
-)
+router.post('/send-otp', otpLimiter, pending, account, sendOTP)
 
-router.post(
-  '/verify-otp',
-  verifyLimiter,pending,account,
-  verifyOTP
-)
+router.post('/verify-otp', verifyLimiter, pending, account, verifyOTP)
 
 module.exports = router

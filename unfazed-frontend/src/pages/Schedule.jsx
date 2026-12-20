@@ -1,0 +1,183 @@
+import { useState } from 'react'
+import { api } from '../api'
+import { local, clock, reload } from './utils'
+import { Form } from './Form'
+export function Hours({ p }) {
+  const h = p.hours || {}
+  return (
+    <section>
+      <h2 id="hours">Weekly hours · India time</h2>
+      <Form
+        label="Save hours & reset individual blocks"
+        save={async (d) => {
+          await api('/hours', d)
+          reload()
+        }}
+      >
+        <label>
+          Weekdays · Monday 1 to Sunday 7 (comma separated)
+          <input required name="days" defaultValue={h.days || '1,2,3,4,5'} />
+        </label>
+        <div className="gridbox">
+          {['start', 'end'].map((k) => (
+            <label key={k}>
+              {k}
+              <input
+                required
+                type="time"
+                name={k}
+                defaultValue={clock(h[k] ?? (k === 'start' ? 600 : 1020))}
+              />
+            </label>
+          ))}
+          <label>
+            Minutes
+            <select name="duration" defaultValue={h.duration || 45}>
+              {[30, 45, 60, 90].map((n) => (
+                <option key={n}>{n}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Buffer minutes
+            <input
+              name="buffer"
+              type="number"
+              defaultValue={h.buffer ?? 15}
+              min="0"
+              max="120"
+              required
+            />
+          </label>
+        </div>
+        <label>
+          Date overrides · one per line
+          <textarea
+            name="overrides"
+            defaultValue={h.overrides}
+            placeholder={'2027-01-01 closed\n2027-01-02 10:00 13:00'}
+          />
+        </label>
+      </Form>
+      {p.times.length > 0 && (
+        <Form
+          label="Block slot"
+          save={async (d) => {
+            await api('/block', d)
+            reload()
+          }}
+        >
+          <label>
+            Open slots · local time
+            <select name="time">
+              {p.times.map((t) => (
+                <option key={t} value={t}>
+                  {local(t)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </Form>
+      )}
+    </section>
+  )
+}
+export function Booking({ p, user }) {
+  const days = Object.groupBy(p.times, (t) => new Date(t).toDateString())
+  const [day, choose] = useState(Object.keys(days)[0])
+  if (!day)
+    return (
+      <>
+        <p>No available slots in the next six weeks.</p>
+        {user?.role === 'client' ? (
+          <Form
+            label="Join waitlist"
+            save={async () => {
+              await api('/waitlist', { slug: p.slug })
+              return 'Joined. Check your dashboard for openings.'
+            }}
+          />
+        ) : (
+          <a href="/login">Client login for waitlist</a>
+        )}
+      </>
+    )
+  return (
+    <>
+      <h2>
+        {p.duration} minutes ·{' '}
+        {Intl.DateTimeFormat().resolvedOptions().timeZone}
+      </h2>
+      <div className="calendar" aria-label="Open dates">
+        {Object.keys(days).map((d) => (
+          <button key={d} aria-pressed={day === d} onClick={() => choose(d)}>
+            {d}
+          </button>
+        ))}
+      </div>
+      {user?.role === 'client' ? (
+        <Form
+          label="Confirm booking"
+          save={async (d) => {
+            await api('/book', { ...d, slug: p.slug })
+            location.assign('/dashboard#agenda-' + p.slug)
+          }}
+        >
+          <label>
+            Time
+            <select key={day} name="time">
+              {days[day].map((t) => (
+                <option key={t} value={t}>
+                  {local(t)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <details open>
+            <summary>First visit intake · required for new clients</summary>
+            <small>Returning clients can skip this section.</small>
+            <label>
+              Age
+              <input name="age" type="number" min="18" max="120" />
+            </label>
+            <label>
+              City
+              <input name="city" />
+            </label>
+            <label>
+              Presenting concern
+              <textarea name="concern" />
+            </label>
+            <label>
+              History
+              <textarea name="history" />
+            </label>
+            {p.questions.map((q, i) => (
+              <label key={i}>
+                {q}
+                <input name={'answer' + i} maxLength={500} />
+              </label>
+            ))}
+            <label>
+              <input type="checkbox" name="consent" />I consent to sharing this
+              fictional intake with this practice for the demo (v1).
+            </label>
+          </details>
+          <label>
+            Service
+            <select name="service">
+              {p.services.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          </label>
+        </Form>
+      ) : (
+        <>
+          <p>{days[day].map(local).join(' · ')}</p>
+          <a href={'/login?practice=' + p.slug}>Log in as a client to book</a>
+        </>
+      )}
+    </>
+  )
+}

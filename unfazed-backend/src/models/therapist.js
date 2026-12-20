@@ -2,13 +2,14 @@ const mongoose = require('mongoose')
 
 const therapistSchema = new mongoose.Schema(
   {
-    plan:String,role:{type:String,enum:['client','therapist'],default:'therapist'},
+    plan: String,
+    role: { type: String, enum: ['client', 'therapist'], default: 'therapist' },
     name: {
       type: String,
       required: [true, 'Full name is required'],
       trim: true,
       minlength: 2,
-      maxlength: 100
+      maxlength: 100,
     },
 
     email: {
@@ -18,16 +19,13 @@ const therapistSchema = new mongoose.Schema(
       lowercase: true,
       trim: true,
       maxlength: 254,
-      match: [
-        /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-        'Invalid email address'
-      ]
+      match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Invalid email address'],
     },
 
     password_hash: {
       type: String,
       required: true,
-      select: false
+      select: false,
     },
 
     slug: {
@@ -36,61 +34,66 @@ const therapistSchema = new mongoose.Schema(
       unique: true,
       lowercase: true,
       trim: true,
-      match: /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+      match: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
     },
 
-    fee:Number,services:[String],
+    fee: Number,
+    services: [String],
     bio: {
       type: String,
       trim: true,
       maxlength: 1500,
-      default: ''
+      default: '',
     },
 
-    specializations: [{
-      type: String,
-      trim: true,
-      maxlength: 100
-    }],
+    specializations: [
+      {
+        type: String,
+        trim: true,
+        maxlength: 100,
+      },
+    ],
 
-    languages: [{
-      type: String,
-      trim: true,
-      maxlength: 50
-    }],
+    languages: [
+      {
+        type: String,
+        trim: true,
+        maxlength: 50,
+      },
+    ],
 
     qualification: {
       type: String,
       trim: true,
       maxlength: 200,
-      default: ''
+      default: '',
     },
 
     experience: {
       type: Number,
       min: 0,
-      default: 0
+      default: 0,
     },
 
     profileImage: {
       type: String,
-      default: ''
+      default: '',
     },
 
     isEmailVerified: {
       type: Boolean,
-      default: false
+      default: false,
     },
 
     isProfileComplete: {
       type: Boolean,
-      default: false
+      default: false,
     },
 
     isActive: {
       type: Boolean,
-      default: true
-    }
+      default: true,
+    },
   },
 
   {
@@ -100,12 +103,9 @@ const therapistSchema = new mongoose.Schema(
       transform: function (doc, ret) {
         delete ret.password_hash
         return ret
-      }
-    }
-  }
+      },
+    },
+  },
 )
 
-module.exports = mongoose.model(
-  'Therapist',
-  therapistSchema
-)
+module.exports = mongoose.model('Therapist', therapistSchema)

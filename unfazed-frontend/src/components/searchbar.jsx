@@ -5,21 +5,24 @@ function SearchBar() {
   const reduceMotion = useReducedMotion()
 
   return (
-    <motion.form action="/search"
+    <motion.form
+      action="/search"
       id="search"
       initial={reduceMotion ? false : { opacity: 0, y: 25 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.8, delay: 0.4 }}
       className="relative z-20 max-w-6xl mx-auto px-6 -mt-10 mb-20 scroll-mt-28"
     >
-
       <div className="bg-white/95 backdrop-blur-xl rounded-3xl shadow-xl border border-black/5 p-5 grid grid-cols-1 md:grid-cols-4 gap-5 items-center">
-
         {/* Language */}
         <div className="flex items-center gap-3 px-4">
           <Globe size={22} className="text-primary" />
 
-          <select name="language" defaultValue={new URLSearchParams(location.search).get("language")||""}
+          <select
+            name="language"
+            defaultValue={
+              new URLSearchParams(location.search).get('language') || ''
+            }
             aria-label="Language"
             className="bg-transparent w-full cursor-pointer text-forest font-medium"
           >
@@ -36,7 +39,9 @@ function SearchBar() {
         <div className="flex items-center gap-3 px-4 md:border-l border-gray-200">
           <Wallet size={22} className="text-primary" />
 
-          <select name="fee" defaultValue={new URLSearchParams(location.search).get("fee")||""}
+          <select
+            name="fee"
+            defaultValue={new URLSearchParams(location.search).get('fee') || ''}
             aria-label="Session fee"
             className="bg-transparent w-full cursor-pointer text-forest font-medium"
           >
@@ -52,7 +57,11 @@ function SearchBar() {
         <div className="flex items-center gap-3 px-4 md:border-l border-gray-200">
           <Calendar size={22} className="text-primary" />
 
-          <select name="when" defaultValue={new URLSearchParams(location.search).get("when")||""}
+          <select
+            name="when"
+            defaultValue={
+              new URLSearchParams(location.search).get('when') || ''
+            }
             aria-label="Availability"
             className="bg-transparent w-full cursor-pointer text-forest font-medium"
           >
@@ -72,9 +81,7 @@ function SearchBar() {
           <Search size={20} />
           Search
         </button>
-
       </div>
-
     </motion.form>
   )
 }

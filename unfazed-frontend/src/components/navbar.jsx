@@ -1,9 +1,16 @@
-import { useState } from 'react'
+import { api } from '../api'
+import { useState, useEffect } from 'react'
 import { Leaf, Menu, X } from 'lucide-react'
 
 function Navbar() {
   const [open, setOpen] = useState(false)
 
+  const [signed, setSigned] = useState(false)
+  useEffect(() => {
+    api('/auth/me')
+      .then(() => setSigned(true))
+      .catch(() => setSigned(false))
+  }, [])
   const links = [
     { name: 'Find a Therapist', href: '#search' },
     { name: 'How It Works', href: '#how-it-works' },
@@ -14,7 +21,6 @@ function Navbar() {
   return (
     <header className="sticky top-0 z-50 bg-ivory/90 backdrop-blur-xl shadow-sm">
       <nav className="max-w-7xl mx-auto flex items-center justify-between px-6 py-5">
-
         <a href="#" className="group flex items-center gap-2">
           <Leaf
             size={32}
@@ -38,13 +44,25 @@ function Navbar() {
         </div>
 
         <div className="hidden lg:flex items-center gap-6">
-          <button onClick={()=>location.assign("/login")} className="font-medium text-sm">
-            Log in
-          </button>
+          {signed ? (
+            <a href="/dashboard">Dashboard</a>
+          ) : (
+            <>
+              <button
+                onClick={() => location.assign('/login')}
+                className="font-medium text-sm"
+              >
+                Log in
+              </button>
 
-          <button onClick={()=>location.assign("/register")} className="bg-forest text-white px-6 py-3 rounded-full hover:bg-primary hover:-translate-y-1 transition-all duration-300">
-            Get Started
-          </button>
+              <button
+                onClick={() => location.assign('/register')}
+                className="bg-forest text-white px-6 py-3 rounded-full hover:bg-primary hover:-translate-y-1 transition-all duration-300"
+              >
+                Get Started
+              </button>
+            </>
+          )}
         </div>
 
         <button
@@ -55,24 +73,29 @@ function Navbar() {
         >
           {open ? <X /> : <Menu />}
         </button>
-
       </nav>
 
       {open && (
         <div className="lg:hidden flex flex-col gap-5 px-6 pb-6">
           {links.map((link) => (
-            <a
-              key={link.name}
-              href={link.href}
-              onClick={() => setOpen(false)}
-            >
+            <a key={link.name} href={link.href} onClick={() => setOpen(false)}>
               {link.name}
             </a>
           ))}
 
-          <a href='/login'>Log in</a><button onClick={()=>location.assign("/register")} className="bg-forest text-white py-3 rounded-full">
-            Get Started
-          </button>
+          {signed ? (
+            <a href="/dashboard">Dashboard</a>
+          ) : (
+            <>
+              <a href="/login">Log in</a>
+              <button
+                onClick={() => location.assign('/register')}
+                className="bg-forest text-white py-3 rounded-full"
+              >
+                Get Started
+              </button>
+            </>
+          )}
         </div>
       )}
     </header>

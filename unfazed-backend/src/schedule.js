@@ -1,41 +1,92 @@
-const {DateTime}=require('luxon')
-const zone='Asia/Kolkata'
-function slots(p){
- if(!p?.hours)return []
- const {days,start,end,duration,buffer,exceptions,blocked}=p.hours
- const now=DateTime.now().setZone(zone),result=[]
- for(let i=0;i<42;i++){
- const day=now.plus({days:i}),date=day.toISODate()
- const override=exceptions?.[date]
- if(override==='closed'||(!override&&!days.includes(day.weekday)))continue
- const [a,b]=override||[start,end]
- const base=day.startOf('day')
- for(let j=a;j+duration<=b;j+=duration+buffer){
- const ms=base.plus({minutes:j}).toMillis()
- if(ms<=now.toMillis()||blocked.includes(ms))continue
- if(!p.sessions.some(s=>s.status!=='cancelled'&&s.time<ms+(duration+buffer)*60000&&s.time+(s.duration+Math.max(s.buffer,buffer))*60000>ms))result.push(ms)
- }
- }
- return result
+const { DateTime } = require('luxon')
+const zone = 'Asia/Kolkata'
+function slots(p) {
+  if (!p?.hours) return []
+  const { days, start, end, duration, buffer, exceptions, blocked } = p.hours
+  const now = DateTime.now().setZone(zone),
+    result = []
+  for (let i = 0; i < 42; i++) {
+    const day = now.plus({ days: i }),
+      date = day.toISODate()
+    const override = exceptions?.[date]
+    if (override === 'closed' || (!override && !days.includes(day.weekday)))
+      continue
+    const [a, b] = override || [start, end]
+    const base = day.startOf('day')
+    for (let j = a; j + duration <= b; j += duration + buffer) {
+      const ms = base.plus({ minutes: j }).toMillis()
+      if (ms <= now.toMillis() || blocked.includes(ms)) continue
+      if (
+        !p.sessions.some(
+          (s) =>
+            s.status !== 'cancelled' &&
+            s.time < ms + (duration + buffer) * 60000 &&
+            s.time + (s.duration + Math.max(s.buffer, buffer)) * 60000 > ms,
+        )
+      )
+        result.push(ms)
+    }
+  }
+  return result
 }
-function matches(times,when,tz=zone){
- const today=DateTime.now().setZone(tz)
- return times.some(t=>{
- const day=DateTime.fromMillis(t,{zone:tz})
- return {'Today':day.hasSame(today,'day'),'Tomorrow':day.hasSame(today.plus({days:1}),'day'),'Weekends':day.weekday>=6,'This Week':day.hasSame(today,'week')}[when]
- })
+function matches(times, when, tz = zone) {
+  const today = DateTime.now().setZone(tz)
+  return times.some((t) => {
+    const day = DateTime.fromMillis(t, { zone: tz })
+    return {
+      Today: day.hasSame(today, 'day'),
+      Tomorrow: day.hasSame(today.plus({ days: 1 }), 'day'),
+      Weekends: day.weekday >= 6,
+      'This Week': day.hasSame(today, 'week'),
+    }[when]
+  })
 }
-function parse(d,check){
- const minutes=s=>{check(/^([01]\d|2[0-3]):[0-5]\d$/.test(s),'Use HH:mm');return +s.slice(0,2)*60+ +s.slice(3)}
- const days=String(d.days).split(',').map(Number),start=minutes(d.start),end=minutes(d.end),duration=+d.duration,buffer=+d.buffer
- check(days.every(n=>Number.isInteger(n)&&n>=1&&n<=7)&&[30,45,60,90].includes(duration)&&end-start>=duration&&Number.isInteger(buffer)&&buffer>=0&&buffer<=120,'Check weekdays, hours and duration')
- const exceptions={}
- for(const line of (d.overrides||'').trim().split('\n').filter(Boolean)){
- const [date,a,b]=line.trim().split(/\s+/)
- check(/^\d{4}-\d{2}-\d{2}$/.test(date)&&DateTime.fromISO(date).isValid,'Check override dates')
- if(a==='closed')exceptions[date]=a
- else{check(minutes(b)-minutes(a)>=duration,'Override too short');exceptions[date]=[minutes(a),minutes(b)]}
- }
- return {...Object.fromEntries(['days','start','end','duration','buffer','overrides'].map(k=>[k,d[k]])),days,start,end,buffer,duration,exceptions,blocked:[]}
+function parse(d, check) {
+  const minutes = (s) => {
+    check(/^([01]\d|2[0-3]):[0-5]\d$/.test(s), 'Use HH:mm')
+    return +s.slice(0, 2) * 60 + +s.slice(3)
+  }
+  const days = String(d.days).split(',').map(Number),
+    start = minutes(d.start),
+    end = minutes(d.end),
+    duration = +d.duration,
+    buffer = +d.buffer
+  check(
+    days.every((n) => Number.isInteger(n) && n >= 1 && n <= 7) &&
+      [30, 45, 60, 90].includes(duration) &&
+      end - start >= duration &&
+      Number.isInteger(buffer) &&
+      buffer >= 0 &&
+      buffer <= 120,
+    'Check weekdays, hours and duration',
+  )
+  const exceptions = {}
+  for (const line of (d.overrides || '').trim().split('\n').filter(Boolean)) {
+    const [date, a, b] = line.trim().split(/\s+/)
+    check(
+      /^\d{4}-\d{2}-\d{2}$/.test(date) && DateTime.fromISO(date).isValid,
+      'Check override dates',
+    )
+    if (a === 'closed') exceptions[date] = a
+    else {
+      check(minutes(b) - minutes(a) >= duration, 'Override too short')
+      exceptions[date] = [minutes(a), minutes(b)]
+    }
+  }
+  return {
+    ...Object.fromEntries(
+      ['days', 'start', 'end', 'duration', 'buffer', 'overrides'].map((k) => [
+        k,
+        d[k],
+      ]),
+    ),
+    days,
+    start,
+    end,
+    buffer,
+    duration,
+    exceptions,
+    blocked: [],
+  }
 }
-module.exports={slots,matches,parse}
+module.exports = { slots, matches, parse }

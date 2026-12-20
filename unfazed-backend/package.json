@@ -4,7 +4,10 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test":"node journey.test.js && node otp.test.js","mongo-test":"node journey.test.js --mongo && node otp.test.js --mongo","demo":"node sandbox.js","seed":"node sandbox.js --mongo",
+    "test": "node journey.test.js && node otp.test.js",
+    "mongo-test": "node journey.test.js --mongo && node otp.test.js --mongo",
+    "demo": "node sandbox.js",
+    "seed": "node sandbox.js --mongo",
     "dev": "node --watch server.js",
     "start": "node server.js"
   },

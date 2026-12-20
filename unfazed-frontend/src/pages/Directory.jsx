@@ -1,0 +1,74 @@
+import { useState, useEffect } from 'react'
+import { api } from '../api'
+import { path } from './utils'
+import { Booking } from './Schedule'
+import SearchBar from '../components/searchbar'
+export function Directory({ user }) {
+  const search = path === 'search'
+  const [data, set] = useState(),
+    [error, fail] = useState('')
+  useEffect(() => {
+    api(
+      '/profiles' +
+        (search
+          ? '?' +
+            new URLSearchParams([
+              ...new URLSearchParams(location.search),
+              ['tz', Intl.DateTimeFormat().resolvedOptions().timeZone],
+            ])
+          : '?slug=' + encodeURIComponent(path)),
+    )
+      .then((rows) => {
+        set(rows)
+        if (!search && rows.length) {
+          document.title = rows[0].name + ' · Unfazed'
+          for (const [k, v] of Object.entries({
+            title: document.title,
+            description: rows[0].bio,
+          }))
+            document.querySelector('[property="og:' + k + '"]').content = v
+        }
+      })
+      .catch((e) => fail(e.message))
+  }, [search])
+  return (
+    <>
+      {search && (
+        <>
+          <h1>Find your therapist</h1>
+          <div style={{ paddingTop: 65 }}>
+            <SearchBar />
+          </div>
+          <a href="/search">Reset filters</a>
+        </>
+      )}
+      {error ||
+        (!data
+          ? 'Searching…'
+          : !data.length
+            ? 'No matching profiles. Try fewer filters.'
+            : data.map((p) => (
+                <section key={p.slug}>
+                  <h1>{p.name}</h1>
+                  <p>
+                    {p.qualification} · {p.languages.join(', ')}
+                  </p>
+                  <p>{p.bio}</p>
+                  <strong>{p.specializations.join(' · ')}</strong>
+                  <div className="gridbox">
+                    {p.services.map((s) => (
+                      <article key={s}>
+                        <h2>{s}</h2>₹{p.fee} per session
+                      </article>
+                    ))}
+                  </div>
+                  {search ? (
+                    <a href={'/' + p.slug}>View practice →</a>
+                  ) : (
+                    <Booking p={p} user={user} />
+                  )}
+                </section>
+              )))}
+    </>
+  )
+}

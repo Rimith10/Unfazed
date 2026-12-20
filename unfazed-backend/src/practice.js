@@ -1,182 +1,558 @@
-const mongoose=require('mongoose')
-const User=require('./models/therapist')
-const protect=require('./middleware/authMiddleware')
-const router=require('express').Router()
-function check(ok,message='Invalid details',status=400){if(!ok)throw Object.assign(new Error(message),{public:true,status})}
-function text(s,max=100){check(typeof s==='string'&&s.trim()&&s.length<=max);return s.trim()}
-function fields(s,max){return [...new Set(text(s,500).split(',').map(v=>text(v,max)))]}
-const {slots,matches,parse}=require('./schedule')
-const Client={client:String,name:String,age:Number,city:String,concern:String,history:String,consentAt:Date,consentVersion:String,tags:String,status:String}
-const billing=require('./services/payments')
-const SessionNote={type:{type:String,enum:['private','shared']},format:String,body:String,created:Date}
-const Session={notes:[SessionNote],payment:String,client:String,name:String,service:String,fee:Number,time:Number,duration:Number,buffer:Number,status:String}
-const notices=require('./services/notifications')
-const Message={client:String,from:String,body:String,sent:Date}
-const Practice=mongoose.model('Practice',new mongoose.Schema({_id:mongoose.Schema.Types.ObjectId,hours:Object,messages:[Message],events:[notices.event],payments:[billing.Payment],clients:[Client],sessions:[Session]},{minimize:false,optimisticConcurrency:true}))
-const published={isActive:true,isEmailVerified:true,isProfileComplete:true,role:'therapist'}
-const visible='name qualification bio specializations languages fee services slug -_id'
-router.get('/profiles',async(req,res)=>{
- const {slug,language,fee,when}=req.query
- const filter={...published}
- if(slug)filter.slug=text(slug)
- if(language)filter.languages=text(language,50)
- const bounds=[null,{$lt:500},{$gte:500,$lt:1000},{$gte:1000,$lte:2000},{$gt:2000}]
- if(fee){check(/^[1-4]$/.test(fee));filter.fee=bounds[fee]}
- const people=await User.find(filter).collation({locale:'en',strength:2}).sort({name:1})
- const result=[]
- for(const u of people){
- const profile=await User.findOne({_id:u.id,...published}).select(visible).lean()
- if(!profile)continue
- if(when||slug){
- const p=await Practice.findById(u.id),times=slots(p)
- if(when&&!matches(times,when,req.query.tz))continue
- if(slug)Object.assign(profile,{times,duration:p?.hours?.duration})
- }
- result.push(profile)
- }
- res.json(result)
+const mongoose = require('mongoose')
+const User = require('./models/therapist')
+const protect = require('./middleware/authMiddleware')
+const router = require('express').Router()
+function check(ok, message = 'Invalid details', status = 400) {
+  if (!ok) throw Object.assign(new Error(message), { public: true, status })
+}
+function text(s, max = 100) {
+  check(typeof s === 'string' && s.trim() && s.length <= max)
+  return s.trim()
+}
+function fields(s, max) {
+  return [
+    ...new Set(
+      text(s, 500)
+        .split(',')
+        .map((v) => text(v, max)),
+    ),
+  ]
+}
+const { slots, matches, parse } = require('./schedule')
+const Client = {
+  answers: [{ label: String, value: String }],
+  client: String,
+  name: String,
+  age: Number,
+  city: String,
+  concern: String,
+  history: String,
+  consentAt: Date,
+  consentVersion: String,
+  tags: String,
+  status: String,
+}
+const billing = require('./services/payments')
+const SessionNote = {
+  type: { type: String, enum: ['private', 'shared'] },
+  format: String,
+  body: String,
+  created: Date,
+}
+const Session = {
+  notes: [SessionNote],
+  payment: String,
+  client: String,
+  name: String,
+  service: String,
+  fee: Number,
+  time: Number,
+  duration: Number,
+  buffer: Number,
+  status: String,
+}
+const notices = require('./services/notifications')
+const Message = {
+  client: String,
+  from: String,
+  body: String,
+  sent: Date,
+  readAt: Date,
+}
+const Practice = mongoose.model(
+  'Practice',
+  new mongoose.Schema(
+    {
+      _id: mongoose.Schema.Types.ObjectId,
+      hours: Object,
+      questions: [String],
+      waiters: [String],
+      messages: [Message],
+      events: [notices.event],
+      payments: [billing.Payment],
+      clients: [Client],
+      sessions: [Session],
+    },
+    { minimize: false, optimisticConcurrency: true },
+  ),
+)
+const published = {
+  isActive: true,
+  isEmailVerified: true,
+  isProfileComplete: true,
+  role: 'therapist',
+}
+const visible =
+  'name qualification bio specializations languages fee services slug'
+router.get('/profiles', async (req, res) => {
+  const { slug, language, fee, when } = req.query
+  const filter = { ...published }
+  if (slug) filter.slug = text(slug)
+  if (language) filter.languages = text(language, 50)
+  const [low, mid, high] = billing.config.feeBands
+  const bounds = [
+    null,
+    { $lt: low },
+    { $gte: low, $lt: mid },
+    { $gte: mid, $lte: high },
+    { $gt: high },
+  ]
+  if (fee) {
+    check(/^[1-4]$/.test(fee))
+    filter.fee = bounds[fee]
+  }
+  const people = await User.find(filter)
+    .select(visible)
+    .lean()
+    .collation({ locale: 'en', strength: 2 })
+    .sort({ name: 1 })
+  const result = []
+  for (const u of people) {
+    const { _id, ...profile } = u
+    if (when || slug) {
+      const p = await Practice.findById(_id),
+        times = slots(p)
+      if (when && !matches(times, when, req.query.tz)) continue
+      if (slug)
+        Object.assign(profile, {
+          times,
+          questions: p?.questions || [],
+          duration: p?.hours?.duration,
+        })
+    }
+    result.push(profile)
+  }
+  res.json(result)
 })
-const {Tier,canAccess}=require('./services/entitlements')
-router.get('/plans',async(req,res)=>res.json(await Tier.find().sort({monthly:1})))
+const { Tier, canAccess } = require('./services/entitlements')
+router.get('/plans', async (req, res) =>
+  res.json(await Tier.find().sort({ monthly: 1 })),
+)
 router.use(protect)
-router.use((req,res,next)=>{req.user=req.therapist;next()})
-router.post('/profile',async({user,body:d},res)=>{
- check(user.role==='therapist','Therapists only',403)
- check(Number.isSafeInteger(+d.fee)&&+d.fee>0&&+d.fee<=100000,'Enter a valid whole rupee fee')
- Object.assign(user,{bio:text(d.bio,1500),qualification:text(d.qualification,200),languages:fields(d.languages,50),specializations:fields(d.specializations),services:fields(d.services),fee:+d.fee,isProfileComplete:true})
- await user.save();res.json({slug:user.slug})
+router.use((req, res, next) => {
+  req.user = req.therapist
+  next()
+})
+router.post('/profile', async ({ user, body: d }, res) => {
+  check(user.role === 'therapist', 'Therapists only', 403)
+  check(
+    Number.isSafeInteger(+d.fee) &&
+      +d.fee > 0 &&
+      +d.fee <= billing.config.maxFee,
+    'Enter a valid whole rupee fee',
+  )
+  Object.assign(user, {
+    bio: text(d.bio, 1500),
+    qualification: text(d.qualification, 200),
+    languages: fields(d.languages, 50),
+    specializations: fields(d.specializations),
+    services: fields(d.services),
+    fee: +d.fee,
+    isProfileComplete: true,
+  })
+  await user.save()
+  res.json({ slug: user.slug })
 })
 
-async function own(user){
- check(user.role==='therapist','Therapists only',403)
- return await Practice.findById(user.id)||new Practice({_id:user._id})
+async function own(user) {
+  check(user.role === 'therapist', 'Therapists only', 403)
+  return (await Practice.findById(user.id)) || new Practice({ _id: user._id })
 }
-router.post('/hours',async({user,body},res)=>{
- const p=await own(user)
- p.hours=parse(body,check)
- await p.save();res.json({})
+function openings(p) {
+  if (!p.waiters.length || !slots(p).length) return
+  for (const client of p.waiters)
+    notices.notify(p, { client }, 'A slot opened · visit the practice to book')
+  p.waiters = []
+}
+router.post('/waitlist', async ({ user, body }, res) => {
+  check(user.role === 'client', 'Client only', 403)
+  const owner = await User.findOne({ ...published, slug: text(body.slug) })
+  check(owner, 'Practice unavailable', 404)
+  const p =
+    (await Practice.findById(owner.id)) || new Practice({ _id: owner._id })
+  check(!slots(p).length, 'Slots are open. Refresh to book.')
+  if (!p.waiters.includes(user.id)) p.waiters.push(user.id)
+  await p.save()
+  res.json({})
 })
-router.post('/block',async({user,body},res)=>{
- const p=await own(user)
- check(slots(p).includes(+body.time))
- p.hours.blocked.push(+body.time);p.markModified('hours')
- await p.save();res.json({})
+router.post('/questions', async ({ user, body }, res) => {
+  const p = await own(user)
+  check(
+    Array.isArray(body.questions) && body.questions.length <= 8,
+    'Up to eight questions',
+  )
+  p.questions = body.questions.map((q) => text(q, 120))
+  await p.save()
+  res.json({})
 })
-router.get('/desk',async({user},res)=>{
- const therapist=user.role==='therapist'
- const practices=therapist?[await own(user)]:await Practice.find({'sessions.client':user.id})
- const rows=[]
- for(const p of practices){
- const owner=await User.findById(p.id)
- const mine=s=>therapist||s.client===user.id
- rows.push({slug:owner.slug,owner:owner.name,...(therapist?{hours:p.hours,times:slots(p)}:{}),events:p.events.filter(e=>mine(e)&&e.due<=Date.now()),sizes:billing.config.sizes,demo:!!res.app.locals.demo,payments:p.payments.filter(mine),clients:therapist?p.clients:[],sessions:p.sessions.filter(mine).map(s=>({...s.toObject(),notes:s.notes.filter(n=>therapist||n.type==='shared')}))})
- }
- res.json(rows)
+router.post('/hours', async ({ user, body }, res) => {
+  const p = await own(user)
+  p.hours = parse(body, check)
+  openings(p)
+  await p.save()
+  res.json({})
 })
-router.post('/book',async(req,res)=>{
- const {user,body:d}=req
- check(user.role==='client','Client login required',403)
- const owner=await User.findOne({...published,slug:text(d.slug)})
- check(owner&&owner.services.includes(d.service),'Service unavailable',404)
- const p=await Practice.findById(owner.id)
- check(slots(p).includes(+d.time),'Slot unavailable. Refresh and choose another.',409)
- let record=p.clients.find(c=>c.client===user.id)
- if(record?.status!=='active')await capacity(p)
- if(!record){
- check(d.consent==='on'&&Number.isInteger(+d.age)&&+d.age>=18&&+d.age<=120,'Complete intake and consent')
- p.clients.push({client:user.id,name:user.name,age:+d.age,city:text(d.city),concern:text(d.concern,1500),history:text(d.history,1500),consentAt:new Date(),consentVersion:'demo-v1',tags:'',status:'active'})
- }else record.status='active'
- const {duration,buffer}=p.hours
- p.sessions.push({client:user.id,name:user.name,service:d.service,fee:owner.fee,time:+d.time,duration,buffer,status:'confirmed'})
- notices.booked(p,p.sessions.at(-1));await p.save();res.json({id:p.sessions.at(-1).id})
+router.post('/block', async ({ user, body }, res) => {
+  const p = await own(user)
+  check(slots(p).includes(+body.time))
+  p.hours.blocked.push(+body.time)
+  p.markModified('hours')
+  await p.save()
+  res.json({})
+})
+router.get('/desk', async ({ user }, res) => {
+  const therapist = user.role === 'therapist'
+  const practices = therapist
+    ? [await own(user)]
+    : await Practice.find({
+        $or: [
+          { 'sessions.client': user.id },
+          { waiters: user.id },
+          { 'events.client': user.id },
+        ],
+      })
+  const rows = []
+  for (const p of practices) {
+    const owner = await User.findById(p.id)
+    const mine = (s) => therapist || s.client === user.id
+    rows.push({
+      slug: owner.slug,
+      owner: owner.name,
+      ...(therapist
+        ? { questions: p.questions, hours: p.hours, times: slots(p) }
+        : {}),
+      events: p.events.filter((e) => mine(e) && e.due <= Date.now()),
+      validDays: billing.config.validDays,
+      sizes: billing.config.sizes,
+      demo: !!res.app.locals.demo,
+      payments: p.payments.filter(mine),
+      clients: therapist ? p.clients : [],
+      sessions: p.sessions
+        .filter(mine)
+        .map((s) => ({
+          ...s.toObject(),
+          notes: s.notes.filter((n) => therapist || n.type === 'shared'),
+        })),
+    })
+  }
+  res.json(rows)
+})
+router.post('/book', async (req, res) => {
+  const { user, body: d } = req
+  check(user.role === 'client', 'Client login required', 403)
+  const owner = await User.findOne({ ...published, slug: text(d.slug) })
+  check(owner && owner.services.includes(d.service), 'Service unavailable', 404)
+  const p = await Practice.findById(owner.id)
+  check(
+    slots(p).includes(+d.time),
+    'Slot unavailable. Refresh and choose another.',
+    409,
+  )
+  let record = p.clients.find((c) => c.client === user.id)
+  if (record?.status !== 'active') await capacity(p)
+  if (!record) {
+    check(
+      d.consent === 'on' &&
+        Number.isInteger(+d.age) &&
+        +d.age >= 18 &&
+        +d.age <= 120,
+      'Complete intake and consent',
+    )
+    p.clients.push({
+      answers: p.questions.map((label, i) => ({
+        label,
+        value: text(d['answer' + i], 500),
+      })),
+      client: user.id,
+      name: user.name,
+      age: +d.age,
+      city: text(d.city),
+      concern: text(d.concern, 1500),
+      history: text(d.history, 1500),
+      consentAt: new Date(),
+      consentVersion: 'demo-v1',
+      tags: '',
+      status: 'active',
+    })
+  } else record.status = 'active'
+  const { duration, buffer } = p.hours
+  p.sessions.push({
+    client: user.id,
+    name: user.name,
+    service: d.service,
+    fee: owner.fee,
+    time: +d.time,
+    duration,
+    buffer,
+    status: 'confirmed',
+  })
+  notices.booked(p, p.sessions.at(-1))
+  await p.save()
+  res.json({ id: p.sessions.at(-1).id })
 })
 
-router.post('/client',async({user,body:d},res)=>{
- const p=await own(user),c=p.clients.find(c=>c.client===d.client)
- check(c,'Unknown client',404)
- check(['active','archived'].includes(d.status)&&typeof d.tags==='string'&&d.tags.length<=150)
- if(d.status==='active'&&c.status!=='active')await capacity(p)
- c.status=d.status;c.tags=d.tags
- await p.save();res.json({})
+router.post('/client', async ({ user, body: d }, res) => {
+  const p = await own(user),
+    c = p.clients.find((c) => c.client === d.client)
+  check(c, 'Unknown client', 404)
+  check(
+    ['active', 'archived'].includes(d.status) &&
+      typeof d.tags === 'string' &&
+      d.tags.length <= 150,
+  )
+  if (d.status === 'active' && c.status !== 'active') await capacity(p)
+  c.status = d.status
+  c.tags = d.tags
+  await p.save()
+  res.json({})
 })
-router.post('/outcome',async({user,body:d},res)=>{
- const p=await own(user),s=p.sessions.id(text(d.id))
- check(s&&s.status==='confirmed'&&['cancelled','completed','no-show'].includes(d.status),'Invalid appointment')
- check(d.status==='cancelled'||s.time<=Date.now(),'Session has not started yet')
- s.status=d.status;notices.outcome(p,s);await p.save();res.json({})
+router.post('/outcome', async ({ user, body: d }, res) => {
+  const p = await own(user),
+    s = p.sessions.id(text(d.id))
+  check(
+    s &&
+      s.status === 'confirmed' &&
+      ['cancelled', 'completed', 'no-show'].includes(d.status),
+    'Invalid appointment',
+  )
+  check(
+    d.status === 'cancelled' || s.time <= Date.now(),
+    'Session has not started yet',
+  )
+  s.status = d.status
+  notices.outcome(p, s)
+  openings(p)
+  await p.save()
+  res.json({})
 })
-router.post('/checkout',async(req,res)=>{
- const {user,body:d}=req
- check(user.role==='client','Client only',403)
- const p=await Practice.findOne({'sessions._id':text(d.id)})
- const s=p?.sessions.id(d.id)
- check(s&&s.client===user.id&&s.status==='confirmed'&&!s.payment,'Unavailable appointment',403)
- const units=+d.units
- if(d.credit){
- const credit=p.payments.id(text(d.credit))
- check(credit&&credit.client===user.id&&credit.status==='paid'&&credit.left>0&&credit.expiry>Date.now()&&credit.expiry>s.time&&credit.rate===s.fee,'Credit expired or unavailable')
- credit.left--;s.payment=credit.order
- await p.save();return res.json({paid:true})
- }
- check(billing.config.sizes.includes(units))
- let pay=p.payments.find(x=>x.session===s.id&&x.status==='pending')
- if(!pay){
- const amount=s.fee*units*100,platformFee=Math.round(amount*billing.config.feePercent/100)
- const simulation=!!req.app.locals.demo
- const order=await billing.order(amount,simulation)
- p.payments.push({client:user.id,session:s.id,order,status:'pending',amount,rate:s.fee,units,platformFee,net:amount-platformFee,simulation})
- pay=p.payments.at(-1)
- if(simulation)billing.settle(p,pay,order)
- await p.save()
- }
- res.json({paid:pay.status==='paid',order_id:pay.order,key:pay.simulation?undefined:process.env.RAZORPAY_KEY_ID,amount:pay.amount,currency:billing.config.currency})
+router.post('/checkout', async (req, res) => {
+  const { user, body: d } = req
+  check(user.role === 'client', 'Client only', 403)
+  const p = await Practice.findOne({ 'sessions._id': text(d.id) })
+  const s = p?.sessions.id(d.id)
+  check(
+    s && s.client === user.id && s.status === 'confirmed' && !s.payment,
+    'Unavailable appointment',
+    403,
+  )
+  const units = +d.units
+  if (d.credit) {
+    const credit = p.payments.id(text(d.credit))
+    check(
+      credit &&
+        credit.client === user.id &&
+        credit.status === 'paid' &&
+        credit.left > 0 &&
+        credit.expiry > Date.now() &&
+        credit.expiry > s.time &&
+        credit.rate === s.fee,
+      'Credit expired or unavailable',
+    )
+    credit.left--
+    s.payment = credit.order
+    await p.save()
+    return res.json({ paid: true })
+  }
+  check(billing.config.sizes.includes(units))
+  let pay = p.payments.find((x) => x.session === s.id && x.status === 'pending')
+  if (!pay) {
+    const amount = s.fee * units * 100,
+      platformFee = Math.round((amount * billing.config.feePercent) / 100)
+    const simulation = !!req.app.locals.demo
+    const order = await billing.order(amount, simulation)
+    p.payments.push({
+      client: user.id,
+      session: s.id,
+      order,
+      status: 'pending',
+      amount,
+      rate: s.fee,
+      units,
+      platformFee,
+      net: amount - platformFee,
+      simulation,
+    })
+    pay = p.payments.at(-1)
+    if (simulation) billing.settle(p, pay, order)
+    await p.save()
+  }
+  res.json({
+    paid: pay.status === 'paid',
+    order_id: pay.order,
+    key: pay.simulation ? undefined : process.env.RAZORPAY_KEY_ID,
+    amount: pay.amount,
+    currency: billing.config.currency,
+  })
 })
-router.get('/invoice/:id',async({user,params},res)=>{
- const p=await Practice.findOne({'payments._id':params.id})
- const pay=p?.payments.id(params.id)
- check(pay&&pay.status==='paid'&&(user.id===p.id||user.id===pay.client),'Invoice unavailable',403)
- billing.invoice(res,pay,(await User.findById(p.id)).name,(await User.findById(pay.client)).name)
+router.get('/invoice/:id', async ({ user, params }, res) => {
+  const p = await Practice.findOne({ 'payments._id': params.id })
+  const pay = p?.payments.id(params.id)
+  check(
+    pay &&
+      pay.status === 'paid' &&
+      (user.id === p.id || user.id === pay.client),
+    'Invoice unavailable',
+    403,
+  )
+  billing.invoice(
+    res,
+    pay,
+    (await User.findById(p.id)).name,
+    (await User.findById(pay.client)).name,
+  )
 })
-router.post('/notes',async({user,body:d},res)=>{
- const p=await own(user),s=p.sessions.id(text(d.id))
- check(s&&['private','shared'].includes(d.type)&&['Freeform','SOAP','DAP'].includes(d.format),'Invalid note')
- if(d.format!=='Freeform')check(await canAccess(user.id,'templates'),'Upgrade your plan for structured templates.',403)
- s.notes.push({body:text(d.body,8000),type:d.type,format:d.format,created:new Date()})
- await p.save();res.json({})
+router.post('/notes', async ({ user, body: d }, res) => {
+  const p = await own(user),
+    s = p.sessions.id(text(d.id))
+  check(
+    s &&
+      ['private', 'shared'].includes(d.type) &&
+      ['Freeform', 'SOAP', 'DAP'].includes(d.format),
+    'Invalid note',
+  )
+  if (d.format !== 'Freeform')
+    check(
+      await canAccess(user.id, 'templates'),
+      'Upgrade your plan for structured templates.',
+      403,
+    )
+  s.notes.push({
+    body: text(d.body, 8000),
+    type: d.type,
+    format: d.format,
+    created: new Date(),
+  })
+  await p.save()
+  res.json({})
 })
-async function thread(req){
- const d=req.method==='GET'?req.query:req.body
- const owner=await User.findOne({slug:text(d.slug),role:'therapist',isActive:true})
- const p=owner&&await Practice.findById(owner.id)
- const client=req.user.role==='client'?req.user.id:text(d.client)
- check(p&&(req.user.id===client||req.user.id===p.id)&&p.clients.some(c=>c.client===client),'Conversation unavailable',403)
- return {p,client}
+async function thread(req) {
+  const d = req.method === 'GET' ? req.query : req.body
+  const owner = await User.findOne({
+    slug: text(d.slug),
+    role: 'therapist',
+    isActive: true,
+  })
+  const p = owner && (await Practice.findById(owner.id))
+  const client = req.user.role === 'client' ? req.user.id : text(d.client)
+  check(
+    p &&
+      (req.user.id === client || req.user.id === p.id) &&
+      p.clients.some((c) => c.client === client),
+    'Conversation unavailable',
+    403,
+  )
+  return { p, client }
 }
-router.get('/chat',async(req,res)=>{
- const {p,client}=await thread(req)
- res.json(p.messages.filter(m=>m.client===client))
+router.get('/chat', async (req, res) => {
+  const { p, client } = await thread(req)
+  res.json(p.messages.filter((m) => m.client === client))
 })
-router.post('/chat',async(req,res)=>{
- const {p,client}=await thread(req)
- p.messages.push({client,from:req.user.role,body:text(req.body.body,1500),sent:new Date()})
- await p.save();req.app.locals.changed?.(p.id,client);res.json({})
+router.post('/read', async (req, res) => {
+  const { p, client } = await thread(req)
+  const unread = p.messages.filter(
+    (m) => m.client === client && m.from !== req.user.role && !m.readAt,
+  )
+  if (unread.length) {
+    for (const m of unread) m.readAt = new Date()
+    await p.save()
+    req.app.locals.changed?.(p.id, client)
+  }
+  res.json({})
 })
-async function capacity(p){
- check(await canAccess(p.id,'clients',p.clients.filter(c=>c.status==='active').length),'Active client limit reached. Practice owner can upgrade.',403)
+router.post('/typing', async (req, res) => {
+  const { p, client } = await thread(req)
+  req.app.locals.typing?.(
+    req.user.id === p.id ? client : p.id,
+    req.body.slug,
+    client,
+  )
+  res.json({})
+})
+router.post('/chat', async (req, res) => {
+  const { p, client } = await thread(req)
+  p.messages.push({
+    client,
+    from: req.user.role,
+    body: text(req.body.body, 1500),
+    sent: new Date(),
+  })
+  await p.save()
+  req.app.locals.changed?.(p.id, client)
+  res.json({})
+})
+async function capacity(p) {
+  check(
+    await canAccess(
+      p.id,
+      'clients',
+      p.clients.filter((c) => c.status === 'active').length,
+    ),
+    'Active client limit reached. Practice owner can upgrade.',
+    403,
+  )
 }
-router.post('/plan',async(req,res)=>{
- check(req.app.locals.demo&&req.user.role==='therapist','Demo only',403)
- const plan=text(req.body.plan)
- check(await Tier.exists({name:plan}))
- req.user.plan=plan;await req.user.save();res.json({})
+router.post('/plan', async (req, res) => {
+  check(req.app.locals.demo && req.user.role === 'therapist', 'Demo only', 403)
+  const plan = text(req.body.plan)
+  check(await Tier.exists({ name: plan }))
+  req.user.plan = plan
+  await req.user.save()
+  res.json({})
 })
-router.get('/analytics',async({user},res)=>{
- check(user.role==='therapist'&&await canAccess(user.id,'analytics'),'Upgrade your plan for practice analytics.',403)
- const [result]=await Practice.aggregate([{$match:{_id:user._id}},{$facet:{
- revenue:[{$unwind:'$payments'},{$match:{'payments.status':'paid'}},{$group:{_id:{$dateToString:{format:'%Y-%m',date:'$payments.paidAt',timezone:'+05:30'}},total:{$sum:{$divide:['$payments.amount',100]}}}},{$sort:{_id:1}}],
- active:[{$unwind:'$clients'},{$match:{'clients.status':'active'}},{$count:'n'}],
- attendance:[{$unwind:'$sessions'},{$match:{'sessions.status':{$in:['completed','no-show']}}},{$group:{_id:null,rate:{$avg:{$cond:[{$eq:['$sessions.status','no-show']},100,0]}}}}]
- }}])
- res.json({revenue:result?.revenue||[],active:result?.active[0]?.n||0,noShow:result?.attendance[0]?.rate??null,demo:!!res.app.locals.demo})
+router.get('/analytics', async ({ user }, res) => {
+  check(
+    user.role === 'therapist' && (await canAccess(user.id, 'analytics')),
+    'Upgrade your plan for practice analytics.',
+    403,
+  )
+  const [result] = await Practice.aggregate([
+    { $match: { _id: user._id } },
+    {
+      $facet: {
+        revenue: [
+          { $unwind: '$payments' },
+          { $match: { 'payments.status': 'paid' } },
+          {
+            $group: {
+              _id: {
+                $dateToString: {
+                  format: '%Y-%m',
+                  date: '$payments.paidAt',
+                  timezone: '+05:30',
+                },
+              },
+              total: { $sum: { $divide: ['$payments.amount', 100] } },
+            },
+          },
+          { $sort: { _id: 1 } },
+        ],
+        active: [
+          { $unwind: '$clients' },
+          { $match: { 'clients.status': 'active' } },
+          { $count: 'n' },
+        ],
+        attendance: [
+          { $unwind: '$sessions' },
+          { $match: { 'sessions.status': { $in: ['completed', 'no-show'] } } },
+          {
+            $group: {
+              _id: null,
+              rate: {
+                $avg: {
+                  $cond: [{ $eq: ['$sessions.status', 'no-show'] }, 100, 0],
+                },
+              },
+            },
+          },
+        ],
+      },
+    },
+  ])
+  res.json({
+    revenue: result?.revenue || [],
+    active: result?.active[0]?.n || 0,
+    noShow: result?.attendance[0]?.rate ?? null,
+    demo: !!res.app.locals.demo,
+  })
 })
-module.exports={router,Practice,User,check,text}
+module.exports = { router, Practice, User, check, text }
