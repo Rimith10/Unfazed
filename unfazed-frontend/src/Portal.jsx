@@ -56,7 +56,7 @@ export default function Portal({ beta }) {
           <section>
             <h1>Explore the beta</h1>
             <p>
-              Use Try therapist or Try client above. Each opens your own
+              Use Explore as a Therapist or Explore as a Client above. Each opens your own
               fictional workspace. Switch roles to explore both sides of an
               appointment.
             </p>
@@ -74,7 +74,7 @@ export default function Portal({ beta }) {
       ) : path === 'pricing' ? (
         <Plans user={user} />
       ) : path === 'dashboard' ? (
-        <Dashboard user={user} />
+        <Dashboard beta={beta} user={user} />
       ) : (
         <Directory user={user} />
       )}

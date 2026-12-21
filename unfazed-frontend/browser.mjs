@@ -102,7 +102,14 @@ try {
     )
     await fits()
     if (width === 375) await accessibility(page)
+    await field('language').focus()
+    await page.keyboard.press('Alt+ArrowDown')
+    await page.keyboard.press('Escape')
+    assert(
+      await field('language').evaluate((el) => document.activeElement === el),
+    )
     await field('language').selectOption('English')
+    assert.equal(await field('language').inputValue(), 'English')
     await button('Search').click()
     await page.getByText('Mira Sen').waitFor()
     await fits()

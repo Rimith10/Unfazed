@@ -84,14 +84,25 @@ export function Hours({ p }) {
   )
 }
 export function Booking({ p, user }) {
-  const days = Object.groupBy(p.times, (t) => new Date(t).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium'}))
-  const [selected, choose] = useState()
-  const day = days[selected] ? selected : Object.keys(days)[0]
-  const [discuss,toggle]=useState(false)
-  const [returning,known]=useState(false)
-  useEffect(()=>{
-    if(user?.role==='client') api('/desk').then(rows=>known(rows.some(row=>row.slug===p.slug && row.sessions.length))).catch(()=>known(false))
-  },[user,p.slug])
+  const days = Object.groupBy(p.times, (t) =>
+    new Date(t).toLocaleDateString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      dateStyle: 'medium',
+    }),
+  )
+  const [slot, selectSlot] = useState(p.times[0])
+  const selectedDay = Object.keys(days).find((d) => days[d].includes(slot))
+  const day = selectedDay || Object.keys(days)[0]
+  const [discuss, toggle] = useState(false)
+  const [returning, known] = useState(false)
+  useEffect(() => {
+    if (user?.role === 'client')
+      api('/desk')
+        .then((rows) =>
+          known(rows.some((row) => row.slug === p.slug && row.sessions.length)),
+        )
+        .catch(() => known(false))
+  }, [user, p.slug])
   if (!day)
     return (
       <>
@@ -111,13 +122,14 @@ export function Booking({ p, user }) {
     )
   return (
     <>
-      <h2>
-        {p.duration} minutes ·{' '}
-        IST
-      </h2>
+      <h2>{p.duration} minutes · IST</h2>
       <div className="calendar" role="group" aria-label="Open dates">
         {Object.keys(days).map((d) => (
-          <button key={d} aria-pressed={day === d} onClick={() => choose(d)}>
+          <button
+            key={d}
+            aria-pressed={day === d}
+            onClick={() => selectSlot(days[d][0])}
+          >
             {d}
           </button>
         ))}
@@ -136,7 +148,16 @@ export function Booking({ p, user }) {
           </p>
           <label>
             Time
-            <Choice required key={day} name="time">
+            <Choice
+              required
+              key={day}
+              name="time"
+              value={selectedDay ? slot : ''}
+              onChange={(e) => selectSlot(Number(e.target.value))}
+            >
+              {!selectedDay && (
+                <option value="">Availability changed. Choose a time.</option>
+              )}
               {days[day].map((t) => (
                 <option key={t} value={t}>
                   {local(t)}
@@ -144,40 +165,63 @@ export function Booking({ p, user }) {
               ))}
             </Choice>
           </label>
-          {!returning && <details open>
-            <summary>First visit intake · required for new clients</summary>
-            <small>Use fictional details only. Booking as {user.name}.</small>
-            <label>
-              Age
-              <input required name="age" type="number" min="18" max="120" />
-            </label>
-            <label>
-              City (optional)
-              <input maxLength={100} name="city" />
-            </label>
-            <label>
-              Presenting concern
-              <textarea name="concern" maxLength={1500} required={!discuss} disabled={discuss}
-                onInput={e=>e.target.setCustomValidity(e.target.value.trim() ? '' : 'Enter a concern or choose to discuss directly.')}/>
-            </label>
-            <label>
-              <input type="checkbox" name="discuss" onChange={e=>toggle(e.target.checked)}/> I prefer to discuss this directly with my therapist
-            </label>
-            <label>
-              History (optional)
-              <textarea maxLength={1500} name="history" />
-            </label>
-            {p.questions.map((q, i) => (
-              <label key={i}>
-                {q} (optional)
-                <input name={'answer' + i} maxLength={500} />
+          {!returning && (
+            <details open>
+              <summary>First visit intake · required for new clients</summary>
+              <small>Use fictional details only. Booking as {user.name}.</small>
+              <label>
+                Age
+                <input required name="age" type="number" min="18" max="120" />
               </label>
-            ))}
-            <label>
-              <input required type="checkbox" name="consent" /> I consent to processing my information for scheduling and therapy services and sharing relevant details with my selected therapist under the Privacy Policy.
-            </label>
-            <a href="/#privacy" target="_blank" rel="noopener noreferrer">Privacy Policy (opens in a new tab)</a>
-          </details>}
+              <label>
+                City (optional)
+                <input maxLength={100} name="city" />
+              </label>
+              <label>
+                Presenting concern
+                <textarea
+                  name="concern"
+                  maxLength={1500}
+                  required={!discuss}
+                  disabled={discuss}
+                  onInput={(e) =>
+                    e.target.setCustomValidity(
+                      e.target.value.trim()
+                        ? ''
+                        : 'Enter a concern or choose to discuss directly.',
+                    )
+                  }
+                />
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  name="discuss"
+                  onChange={(e) => toggle(e.target.checked)}
+                />{' '}
+                I prefer to discuss this directly with my therapist
+              </label>
+              <label>
+                History (optional)
+                <textarea maxLength={1500} name="history" />
+              </label>
+              {p.questions.map((q, i) => (
+                <label key={i}>
+                  {q} (optional)
+                  <input name={'answer' + i} maxLength={500} />
+                </label>
+              ))}
+              <label>
+                <input required type="checkbox" name="consent" /> I consent to
+                processing my information for scheduling and therapy services
+                and sharing relevant details with my selected therapist under
+                the Privacy Policy.
+              </label>
+              <a href="/#privacy" target="_blank" rel="noopener noreferrer">
+                Privacy Policy (opens in a new tab)
+              </a>
+            </details>
+          )}
           <label>
             Service
             <Choice required name="service">

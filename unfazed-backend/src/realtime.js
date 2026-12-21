@@ -65,6 +65,7 @@ module.exports = function listen(app, port, host, tls) {
     s.once('disconnect', () => clearTimeout(timer))
   })
   // Invalidation only. Fetch content via authenticated, filtered HTTP.
+  app.locals.disconnectUser = id => io.in(id).disconnectSockets(true)
   app.locals.typing = (to, slug, client) =>
     io.to(to).emit('typing', { slug, client })
   app.locals.changed = (...ids) => io.to(ids).emit('messages')

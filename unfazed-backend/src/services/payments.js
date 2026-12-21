@@ -50,24 +50,30 @@ async function order(amount, demo) {
   if (!r.ok || !data.id) throw Error('Order failed')
   return data.id
 }
-async function available(p,s) {
+async function available(p, s) {
   const owner = await require('../models/therapist').findById(p.id)
-  return owner?.isActive && owner.isEmailVerified && owner.isProfileComplete &&
-    owner.services.includes(s.service) && owner.fee === s.fee &&
-    p.hours?.duration === s.duration && !require('../schedule').expired(s) &&
-    require('../schedule').slots({hours:p.hours,sessions:p.sessions.filter(x=>x.id!==s.id)}).includes(s.time)
+  return (
+    owner?.isActive &&
+    owner.isEmailVerified &&
+    owner.isProfileComplete &&
+    owner.services.includes(s.service) &&
+    owner.fee === s.fee &&
+    p.hours?.duration === s.duration &&
+    !require('../schedule').expired(s) &&
+    require('../schedule')
+      .slots({
+        hours: p.hours,
+        sessions: p.sessions.filter((x) => x.id !== s.id),
+      })
+      .includes(s.time)
+  )
 }
 async function settle(p, pay, id) {
   if (pay.status !== 'pending') return
   const s = p.sessions.id(pay.session)
   pay.transaction = id
   pay.paidAt = new Date()
-  if (
-    !s ||
-    !(await available(p,s)) ||
-    s.status === 'cancelled' ||
-    s.payment
-  ) {
+  if (!s || !(await available(p, s)) || s.status === 'cancelled' || s.payment) {
     pay.status = 'review'
     return
   }
@@ -76,7 +82,9 @@ async function settle(p, pay, id) {
   pay.expiry = new Date(Date.now() + config.validDays * 86400000)
   confirm(p, s, pay.order)
   const owner = await require('../models/therapist').findById(p.id)
-  pay.invoicePDF = (await invoice(pay, owner.name, s.name, s)).toString('base64')
+  pay.invoicePDF = (await invoice(pay, owner.name, s.name, s)).toString(
+    'base64',
+  )
   require('./notifications').notify(
     p,
     s,
@@ -121,8 +129,8 @@ function webhook(Practice) {
     )
       return res.sendStatus(400)
     if (pay.status === 'cancelled') {
-      pay.status='review'
-      pay.transaction=e.id
+      pay.status = 'review'
+      pay.transaction = e.id
       await p.save()
     } else if (pay.status === 'pending') {
       await settle(p, pay, e.id)
@@ -152,12 +160,16 @@ function invoice(pay, owner, client, session) {
     'Booking ' + pay.session,
     'Therapist: ' + owner,
     'Client: ' + client,
-    ...(session ? [
-      new Date(session.time).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST',
-      session.service+' / '+session.duration+' min'
-    ] : []),
-    'Status: '+pay.status+' / '+pay.paidAt.toISOString(),
-    'Generated '+new Date().toISOString(),
+    ...(session
+      ? [
+          new Date(session.time).toLocaleString('en-IN', {
+            timeZone: 'Asia/Kolkata',
+          }) + ' IST',
+          session.service + ' / ' + session.duration + ' min',
+        ]
+      : []),
+    'Status: ' + pay.status + ' / ' + pay.paidAt.toISOString(),
+    'Generated ' + new Date().toISOString(),
     'Transaction ' + pay.transaction,
     pay.units + ' sessions x INR ' + pay.rate,
     'GST ' + config.taxPercent + '% (demo)',
@@ -167,4 +179,13 @@ function invoice(pay, owner, client, session) {
   pdf.end()
   return result
 }
-module.exports = { available, Payment, order, settle, webhook, invoice, config, confirm }
+module.exports = {
+  available,
+  Payment,
+  order,
+  settle,
+  webhook,
+  invoice,
+  config,
+  confirm,
+}

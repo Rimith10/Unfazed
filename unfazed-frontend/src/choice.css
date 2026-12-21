@@ -1,25 +1,83 @@
 select.serenity-choice {
-  font:inherit; color:#203d30; background-color:#fffdf6;
-  border:1px solid #afc4b4; border-radius:14px; padding:.65rem .8rem;
-  min-height:44px; max-width:100%; min-width:0; cursor:pointer;
+  font: inherit;
+  color: #203d30;
+  background-color: #fffdf6;
+  border: 1px solid #afc4b4;
+  border-radius: 14px;
+  padding: 0.65rem 0.8rem;
+  min-height: 44px;
+  max-width: 100%;
+  min-width: 0;
+  cursor: pointer;
 }
-select.serenity-choice:focus-visible,input[type=checkbox]:focus-visible { outline:3px solid #427353; outline-offset:2px }
-input[type=checkbox] { accent-color:#27563e; inline-size:1.15rem; block-size:1.15rem; vertical-align:middle }
-form :is(input,textarea,select):is([aria-invalid=true],:user-invalid) { outline:2px solid #a12929; border-color:#a12929 }
-form:has([aria-invalid=true]) [role=status] {color:#942727}
-@supports (appearance:base-select) {
-  select.serenity-choice, select.serenity-choice::picker(select) { appearance:base-select }
+select.serenity-choice:focus-visible,
+input[type='checkbox']:focus-visible {
+  outline: 3px solid #427353;
+  outline-offset: 2px;
+}
+input[type='checkbox'] {
+  accent-color: #27563e;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  vertical-align: middle;
+}
+form :is(input, textarea, select):is([aria-invalid='true'], :user-invalid) {
+  outline: 2px solid #a12929;
+  border-color: #a12929;
+}
+form:has([aria-invalid='true']) [role='status'] {
+  color: #942727;
+}
+@supports (appearance: base-select) {
+  select.serenity-choice,
   select.serenity-choice::picker(select) {
-    border:1px solid #ccdaca; border-radius:16px; background:#fffdf6; color:#203d30;
-    padding:.3rem; box-shadow:0 10px 32px #203d3026; max-height:min(45dvh,22rem);
-    max-width:calc(100vw - 16px); overflow:auto; opacity:0;
-    transition:opacity .14s, display .14s allow-discrete, overlay .14s allow-discrete;
+    appearance: base-select;
   }
-  select.serenity-choice:open::picker(select) { opacity:1 }
-  @starting-style { select.serenity-choice:open::picker(select) {opacity:0} }
-  select.serenity-choice option { padding:.65rem; border-radius:11px; min-height:44px; white-space:normal }
-  select.serenity-choice option:is(:hover,:focus-visible) { background:#e6efe4 }
-  select.serenity-choice option:checked { background:#cee3cf; font-weight:600 }
-  select.serenity-choice option::checkmark { content:'✓'; order:1; margin-left:auto }
-  @media(prefers-reduced-motion:reduce){select.serenity-choice::picker(select){transition:none}}
+  select.serenity-choice::picker(select) {
+    border: 1px solid #ccdaca;
+    border-radius: 16px;
+    background: #fffdf6;
+    color: #203d30;
+    padding: 0.3rem;
+    box-shadow: 0 10px 32px #203d3026;
+    max-height: min(45dvh, 22rem);
+    max-width: calc(100vw - 16px);
+    overflow: auto;
+    opacity: 0;
+    transition:
+      opacity 0.14s,
+      display 0.14s allow-discrete,
+      overlay 0.14s allow-discrete;
+  }
+  select.serenity-choice:open::picker(select) {
+    opacity: 1;
+  }
+  @starting-style {
+    select.serenity-choice:open::picker(select) {
+      opacity: 0;
+    }
+  }
+  select.serenity-choice option {
+    padding: 0.65rem;
+    border-radius: 11px;
+    min-height: 44px;
+    white-space: normal;
+  }
+  select.serenity-choice option:is(:hover, :focus-visible) {
+    background: #e6efe4;
+  }
+  select.serenity-choice option:checked {
+    background: #cee3cf;
+    font-weight: 600;
+  }
+  select.serenity-choice option::checkmark {
+    content: '✓';
+    order: 1;
+    margin-left: auto;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    select.serenity-choice::picker(select) {
+      transition: none;
+    }
+  }
 }

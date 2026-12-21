@@ -41,6 +41,7 @@ const SessionNote = {
   created: Date,
 }
 const Session = {
+  sample: Boolean,
   notes: [SessionNote],
   holdUntil: Number,
   payment: String,
@@ -238,6 +239,7 @@ router.get('/desk', async ({ user }, res) => {
     rows.push({
       slug: owner.slug,
       owner: owner.name,
+      closed: !owner.isActive,
       ...(therapist
         ? { questions: p.questions, hours: p.hours, times: slots(p) }
         : {}),
@@ -286,22 +288,35 @@ router.post('/book', async (req, res) => {
   check(owner && owner.services.includes(d.service), 'Service unavailable', 404)
   const p = await Practice.findById(owner.id)
   check(
-    slots(p).includes(+d.time),
+    ['number', 'string'].includes(typeof d.time) && slots(p).includes(+d.time),
     'Slot unavailable. Refresh and choose another.',
     409,
   )
   let record = p.clients.find((c) => c.client === user.id)
   if (!record || !activeClient(p, record)) await capacity(p)
   if (!record) {
-    const invalid = (field,message) => res.status(400).json({field,message})
-    if (!['number','string'].includes(typeof d.age) || !/^\d{2,3}$/.test(String(d.age)) || +d.age < 18 || +d.age > 120)
-      return invalid('age','Enter a whole age from 18 to 120.')
-    if (d.discuss !== 'on' && (typeof d.concern !== 'string' || !d.concern.trim()))
-      return invalid('concern','Describe a fictional concern or choose to discuss it directly.')
-    if (d.consent !== 'on') return invalid('consent','Please read the policy and confirm consent.')
-    const optional = (s,max) => s == null || (typeof s === 'string' && !s.trim()) ? '' : text(s,max)
+    const invalid = (field, message) => res.status(400).json({ field, message })
+    if (
+      !['number', 'string'].includes(typeof d.age) ||
+      !/^\d{2,3}$/.test(String(d.age)) ||
+      +d.age < 18 ||
+      +d.age > 120
+    )
+      return invalid('age', 'Enter a whole age from 18 to 120.')
+    if (
+      d.discuss !== 'on' &&
+      (typeof d.concern !== 'string' || !d.concern.trim())
+    )
+      return invalid(
+        'concern',
+        'Describe a fictional concern or choose to discuss it directly.',
+      )
+    if (d.consent !== 'on')
+      return invalid('consent', 'Please read the policy and confirm consent.')
+    const optional = (s, max) =>
+      s == null || (typeof s === 'string' && !s.trim()) ? '' : text(s, max)
     p.clients.push({
-      consent:true,
+      consent: true,
       answers: p.questions.map((label, i) => ({
         label,
         value: optional(d['answer' + i], 500),
@@ -310,7 +325,10 @@ router.post('/book', async (req, res) => {
       name: user.name,
       age: +d.age,
       city: optional(d.city),
-      concern: d.discuss === 'on' ? 'Discuss directly with therapist' : text(d.concern, 1500),
+      concern:
+        d.discuss === 'on'
+          ? 'Discuss directly with therapist'
+          : text(d.concern, 1500),
       history: optional(d.history, 1500),
       consentAt: new Date(),
       consentVersion: 'intake-v2',
@@ -392,7 +410,11 @@ router.post('/checkout', async (req, res) => {
     'Unavailable appointment',
     403,
   )
-  check(await billing.available(p,s), 'Availability changed. Choose another appointment.',409)
+  check(
+    await billing.available(p, s),
+    'Availability changed. Choose another appointment.',
+    409,
+  )
   const units = +d.units
   if (d.credit) {
     const credit = p.payments.id(text(d.credit))
@@ -431,7 +453,14 @@ router.post('/checkout', async (req, res) => {
       simulation,
     })
     pay = p.payments.at(-1)
-    if (simulation) await billing.settle(p, pay, order)
+    if (simulation) {
+      await billing.settle(p, pay, order)
+      check(
+        pay.status === 'paid',
+        'Reservation expired. Please book again.',
+        409,
+      )
+    } else check(!expired(s), 'Reservation expired. Please book again.', 409)
     await p.save()
   }
   res.json({
@@ -442,12 +471,21 @@ router.post('/checkout', async (req, res) => {
     currency: billing.config.currency,
   })
 })
-router.post('/release', async ({user, body},res)=>{
-  const p = await Practice.findOne({'sessions._id':text(body.id)})
+router.post('/release', async ({ user, body }, res) => {
+  const p = await Practice.findOne({ 'sessions._id': text(body.id) })
   const s = p?.sessions.id(body.id)
-  check(user.role==='client' && s?.client===user.id && s.status==='reserved' && !s.payment,'Reservation unavailable',403)
-  s.status='cancelled'
-  for(const pay of p.payments) if(pay.session===s.id && pay.status==='pending') pay.status='cancelled'
+  check(
+    user.role === 'client' &&
+      s?.client === user.id &&
+      s.status === 'reserved' &&
+      !s.payment,
+    'Reservation unavailable',
+    403,
+  )
+  s.status = 'cancelled'
+  for (const pay of p.payments)
+    if (pay.session === s.id && pay.status === 'pending')
+      pay.status = 'cancelled'
   openings(p)
   await p.save()
   res.json({})
@@ -467,7 +505,7 @@ router.get('/invoice/:id', async ({ user, params }, res) => {
     : await billing.invoice(
         pay,
         (await User.findById(p.id)).name,
-        p.sessions.id(pay.session)?.name || "Former client",
+        p.sessions.id(pay.session)?.name || 'Former client',
         p.sessions.id(pay.session),
       )
   res

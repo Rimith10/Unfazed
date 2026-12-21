@@ -31,16 +31,25 @@ export function Directory({ user }) {
       })
       .catch((e) => fail(e.message))
   }, [search])
-  useEffect(()=>{
-    if(search) return
-    let active=true
-    const timer=setInterval(()=>{
-      if(!document.hidden) api('/profiles?slug='+encodeURIComponent(path)).then(rows=>{
-        if(active) set(rows)
-      }).catch(e=>fail(e.message))
-    },20000)
-    return ()=>{active=false;clearInterval(timer)}
-  },[search])
+  useEffect(() => {
+    if (search) return
+    let active = true
+    const timer = setInterval(() => {
+      if (!document.hidden)
+        api('/profiles?slug=' + encodeURIComponent(path))
+          .then((rows) => {
+            if (active) {
+              set(rows)
+              fail('')
+            }
+          })
+          .catch(() => {})
+    }, 20000)
+    return () => {
+      active = false
+      clearInterval(timer)
+    }
+  }, [search])
   return (
     <>
       {search && (

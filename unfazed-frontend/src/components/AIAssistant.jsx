@@ -291,7 +291,7 @@ function AIAssistant({feedback}) {
 
                 <div>
                   <h3 className="font-body font-bold text-xl flex items-center gap-2">
-                    Cosmos
+                    Cosmos AI
                     <Sparkles size={16} />
                   </h3>
 

@@ -168,6 +168,7 @@ app.get('/api/auth/me', protect, (req, res) => {
     success: true,
     therapist: {
       demo: !!app.locals.demo,
+      canDelete: !!app.locals.privateReview && !app.locals.beta,
       profile: req.therapist.role === 'therapist' ? req.therapist : undefined,
       role: req.therapist.role,
       id: req.therapist._id,

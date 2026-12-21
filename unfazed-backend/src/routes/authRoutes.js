@@ -97,6 +97,13 @@ router.post(
 
 router.post('/login', authLimiter, account, loginTherapist)
 
+router.post(
+  '/delete',
+  authLimiter,
+  require('../middleware/authMiddleware'),
+  require('../controllers/deleteAccount'),
+)
+
 router.post('/logout', logoutTherapist)
 
 // OTP routes

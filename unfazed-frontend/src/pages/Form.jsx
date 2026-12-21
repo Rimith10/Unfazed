@@ -32,6 +32,17 @@ export function Form({ children, save, label = 'Save' }) {
         e.preventDefault()
         const form = e.currentTarget
         if (busy) return
+        for (const field of form.elements) {
+          if (
+            field.required &&
+            typeof field.value === 'string' &&
+            !field.value.trim()
+          ) {
+            invalid(field, 'Please enter a value.')
+            field.focus()
+            return
+          }
+        }
         set(true)
         say('')
         try {

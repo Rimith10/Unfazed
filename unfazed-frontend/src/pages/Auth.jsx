@@ -43,7 +43,13 @@ export function Auth() {
           <>
             <label>
               Full name
-              <input required minLength={2} maxLength={100} name="name" />
+              <input
+                required
+                pattern=".*\S.*"
+                minLength={2}
+                maxLength={100}
+                name="name"
+              />
             </label>
             <label>
               Account type
@@ -69,7 +75,7 @@ export function Auth() {
           <>
             <label>
               Email
-              <input name="email" type="email" required />
+              <input name="email" maxLength={254} type="email" required />
             </label>
             <label>
               Password · 12 characters minimum

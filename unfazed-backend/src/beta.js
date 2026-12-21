@@ -75,12 +75,10 @@ function accept(req, res) {
     typeof code !== 'string' ||
     !invites.has(scopeFor(digest(code.trim())))
   )
-    return res
-      .status(403)
-      .json({
-        message:
-          'That invitation is not valid. Ask the project owner for a new one.',
-      })
+    return res.status(403).json({
+      message:
+        'That invitation is not valid. Ask the project owner for a new one.',
+    })
   res.clearCookie('unfazed_token', {
     secure: true,
     httpOnly: true,
@@ -148,6 +146,7 @@ async function pair(scope) {
           ],
           sessions: [
             {
+              sample: true,
               client: client.id,
               name: client.name,
               time: Date.now() - 86400000,

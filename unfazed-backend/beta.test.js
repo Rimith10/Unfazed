@@ -74,7 +74,7 @@ test('Restricted hosted beta API and durable private feedback', async (t) => {
   assert(!mine.profile.space && !mine.profile.password_hash)
   await get('desk', b.space + '; ' + a.token).expect(401)
   await post('demo', { role: 'admin' }, a.space).expect(400)
-  for (const route of ['login', 'register', 'send-otp', 'verify-otp'])
+  for (const route of ['delete', 'login', 'register', 'send-otp', 'verify-otp'])
     await post('auth/' + route, {}, a.space).expect(403)
   assert.equal((await get('profiles?slug=' + mine.slug, b.both)).body.length, 0)
   const grant = (await post('socket-ticket', {}, a.both).expect(200)).body

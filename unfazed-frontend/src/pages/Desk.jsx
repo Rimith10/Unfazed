@@ -25,13 +25,25 @@ export function Desk({ user }) {
   const [rows, set] = useState(),
     [err, fail] = useState('')
   useEffect(() => {
-    api('/desk')
-      .then(set)
-      .catch((e) => fail(e.message))
+    const refresh = () =>
+      api('/desk')
+        .then((data) => {
+          set(data)
+          fail('')
+        })
+        .catch((e) => fail(e.message))
+    refresh()
+    const timer = setInterval(() => {
+      if (!document.hidden) refresh()
+    }, 20000)
+    return () => clearInterval(timer)
   }, [])
   if (!rows) return err || 'Loading…'
   return (
     <>
+      {err && (
+        <p role="alert">{err} Showing the last available appointments.</p>
+      )}
       {!rows.length && (
         <p>
           No appointments yet. <a href="/#search">Browse therapists</a>
@@ -40,9 +52,17 @@ export function Desk({ user }) {
       {rows.map((p) => (
         <div key={p.slug}>
           <section>
+            {!user.profile && (
+              <nav>
+                <a href={'#agenda-' + p.slug}>Appointments</a> ·{' '}
+                <a href={'#billing-' + p.slug}>Billing & receipts</a>
+              </nav>
+            )}
             <h2>
-              Updates ·{' '}
-              {user.profile && !user.profile.isProfileComplete ? (
+              {user.profile ? 'Updates' : 'Therapist messages & updates'} ·{' '}
+              {p.closed ? (
+                'Closed practice'
+              ) : user.profile && !user.profile.isProfileComplete ? (
                 <a href="#profile">Complete your profile</a>
               ) : (
                 <a href={'/' + p.slug}>{p.owner}</a>
@@ -56,7 +76,9 @@ export function Desk({ user }) {
                   {local(e.due)} · {e.title}
                 </p>
               ))}
-            {!user.profile && p.sessions.length > 0 && <Chat slug={p.slug} />}
+            {!user.profile && !p.closed && p.sessions.length > 0 && (
+              <Chat slug={p.slug} />
+            )}
           </section>
           {user.profile && (
             <>
@@ -68,55 +90,81 @@ export function Desk({ user }) {
           <section>
             <h2 id={'agenda-' + p.slug}>{p.owner} · Appointments</h2>
             {!p.sessions.length && 'No bookings yet.'}
-            {p.sessions
-              .slice()
-              .sort((a, b) => a.time - b.time)
-              .map((s) => (
-                <article key={s._id}>
-                  {s.name} · {local(s.time)} · {s.service} · {s.status} · ₹
-                  {s.fee}
-                  {s.status === 'reserved' && (
-                    <p>Awaiting payment until {local(s.holdUntil)}</p>
+            {(user.profile
+              ? ['All']
+              : [
+                  'Upcoming appointments',
+                  'Completed, cancelled & past appointments',
+                ]
+            ).map((group) => {
+              const sessions = p.sessions.filter(
+                (s) =>
+                  group === 'All' ||
+                  (group === 'Upcoming appointments') ===
+                    (['reserved', 'confirmed'].includes(s.status) &&
+                      s.time > Date.now()),
+              )
+              return (
+                <div key={group}>
+                  {group !== 'All' && (
+                    <>
+                      <h3>{group}</h3>
+                      {!sessions.length && <p>No appointments here yet.</p>}
+                    </>
                   )}
-                  {s.payment ? (
-                    p.demo ? (
-                      ' · Simulated payment'
-                    ) : (
-                      ' · Test payment'
-                    )
-                  ) : !user.profile ? (
-                    <Checkout s={s} p={p} />
-                  ) : (
-                    ' · Unpaid'
-                  )}
-                  {!['reserved', 'expired'].includes(s.status) && (
-                    <Notes s={s} edit={!!user.profile} />
-                  )}
-                  {user.profile && s.status === 'confirmed' && (
-                    <Form
-                      label="Update session"
-                      save={async (d) => {
-                        await api('/outcome', { ...d, id: s._id })
-                        reload()
-                      }}
-                    >
-                      <label>
-                        Outcome
-                        <Choice name="status" required defaultValue="">
-                          <option value="">Choose outcome</option>
-                          <option>completed</option>
-                          <option>no-show</option>
-                          <option>cancelled</option>
-                        </Choice>
-                      </label>
-                    </Form>
-                  )}
-                </article>
-              ))}
+                  {sessions
+                    .slice()
+                    .sort((a, b) => a.time - b.time)
+                    .map((s) => (
+                      <article key={s._id}>
+                        {s.sample && <strong>Sample appointment · </strong>}
+                        {s.name} · {local(s.time)} · {s.service} ·{' '}
+                        <strong>{s.status}</strong> · ₹{s.fee}
+                        {s.status === 'reserved' && (
+                          <p>Awaiting payment until {local(s.holdUntil)}</p>
+                        )}
+                        {s.payment ? (
+                          p.demo ? (
+                            ' · Simulated payment'
+                          ) : (
+                            ' · Test payment'
+                          )
+                        ) : !user.profile ? (
+                          <Checkout s={s} p={p} />
+                        ) : (
+                          ' · Unpaid'
+                        )}
+                        {!['reserved', 'expired'].includes(s.status) && (
+                          <Notes s={s} edit={!!user.profile} />
+                        )}
+                        {user.profile && s.status === 'confirmed' && (
+                          <Form
+                            label="Update session"
+                            save={async (d) => {
+                              await api('/outcome', { ...d, id: s._id })
+                              reload()
+                            }}
+                          >
+                            <label>
+                              Outcome
+                              <Choice name="status" required defaultValue="">
+                                <option value="">Choose outcome</option>
+                                <option>completed</option>
+                                <option>no-show</option>
+                                <option>cancelled</option>
+                              </Choice>
+                            </label>
+                          </Form>
+                        )}
+                      </article>
+                    ))}
+                </div>
+              )
+            })}
           </section>
           <section>
             <h2 id={user.profile ? 'billing' : 'billing-' + p.slug}>
-              Billing & packages
+              Billing, packages & receipts
             </h2>
             {!p.payments.length && 'No payments yet.'}
             {p.payments.map((x) => (

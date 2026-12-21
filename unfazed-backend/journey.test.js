@@ -2,6 +2,30 @@ const test = require('node:test'),
   assert = require('node:assert/strict'),
   request = require('supertest')
 const { start, seed } = require('./sandbox')
+test('IST same-day cutoff, future slots and closed days', () => {
+  const { Settings, DateTime } = require('luxon')
+  const { slots } = require('./src/schedule')
+  const now = DateTime.fromISO('2026-12-21T10:30:00', { zone: 'Asia/Kolkata' })
+  const previous = Settings.now
+  Settings.now = () => now.toMillis()
+  try {
+    const hours = {
+      days: [1, 2, 3, 4, 5, 6, 7],
+      start: 600,
+      end: 720,
+      duration: 30,
+      buffer: 0,
+      blocked: [],
+      exceptions: { '2026-12-22': 'closed' },
+    }
+    const list = slots({ hours, sessions: [] })
+    assert.equal(list[0], now.plus({ minutes: 30 }).toMillis())
+    assert.equal(list[2], now.plus({ days: 2, minutes: -30 }).toMillis())
+    assert.deepEqual(slots({ sessions: [] }), [])
+  } finally {
+    Settings.now = previous
+  }
+})
 test('Unfazed journey', async (t) => {
   const { app, close } = await start(process.argv.includes('--mongo'))
   t.after(close)
@@ -142,9 +166,15 @@ test('Unfazed journey', async (t) => {
     .post('/api/book')
     .send({ ...booking, consent: '' })
     .expect(400)
-  for (const invalid of [{age:17},{age:121},{concern:'  '},{time:Date.now()-60000},{service:'Unavailable'}]){
-    const r=await c.post('/api/book').send({...booking,...invalid})
-    assert([400,409,404].includes(r.status))
+  for (const invalid of [
+    { age: 17 },
+    { age: 121 },
+    { concern: '  ' },
+    { time: Date.now() - 60000 },
+    { service: 'Unavailable' },
+  ]) {
+    const r = await c.post('/api/book').send({ ...booking, ...invalid })
+    assert([400, 409, 404].includes(r.status))
   }
   delete booking.history
   delete booking.city
@@ -245,6 +275,19 @@ test('Unfazed journey', async (t) => {
   await holds.save()
   assert((await profile()).times.includes(slot))
   await c.post('/api/checkout').send({ id: abandoned, units: 1 }).expect(403)
+  const late = { session: abandoned, status: 'pending' }
+  await require('./src/services/payments').settle(holds, late, 'late-test')
+  assert.equal(late.status, 'review')
+  const cancellable = await reserve(slot)
+  await outsider.post('/api/release').send({ id: cancellable }).expect(403)
+  await c.post('/api/release').send({ id: cancellable }).expect(200)
+  await c.post('/api/checkout').send({ id: cancellable, units: 1 }).expect(403)
+  assert.equal(
+    (await a.get('/api/desk')).body[0].sessions.find(
+      (x) => x._id === cancellable,
+    ).status,
+    'cancelled',
+  )
   const redeemed = await reserve(slot)
   await c
     .post('/api/checkout')
@@ -374,6 +417,26 @@ test('Unfazed journey', async (t) => {
     .post('/api/book')
     .send({ ...booking, time: (await profile()).times[0] })
     .expect(403)
-  await post('logout', {}).expect(200)
+  const second = agent()
+  await second
+    .post(auth + 'login')
+    .send(client)
+    .expect(200)
+  await c
+    .post(auth + 'delete')
+    .send({ password: 'wrong', confirm: 'on' })
+    .expect(403)
+  await c
+    .post(auth + 'delete')
+    .send({ password: client.password, confirm: 'on', id: me.id })
+    .expect(200)
+  await second.get(auth + 'me').expect(401)
+  await second
+    .post(auth + 'login')
+    .send(client)
+    .expect(401)
+  await a.get(auth + 'me').expect(200)
+  await post('delete', { password: d.password, confirm: 'on' }).expect(200)
   await a.get(auth + 'me').expect(401)
+  await post('login', d).expect(401)
 })

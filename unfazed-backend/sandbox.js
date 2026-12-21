@@ -94,6 +94,7 @@ async function start(
     delete process.env[k]
   const app = require('./src/app')
   app.locals.demo = true
+  app.locals.privateReview = true
   let db
   if (real) {
     const binary = binaryOptions()

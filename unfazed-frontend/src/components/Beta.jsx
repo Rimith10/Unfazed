@@ -69,7 +69,9 @@ export function BetaIntro({ compact = false }) {
       location.assign(
         role === 'client' && redirect && /^[a-z0-9-]+$/.test(redirect)
           ? '/' + redirect
-          : '/dashboard',
+          : role === 'client'
+            ? '/search'
+            : '/dashboard',
       )
     } catch (e) {
       fail(e.message)
@@ -77,10 +79,10 @@ export function BetaIntro({ compact = false }) {
     }
   }
   return (
-    <aside className="beta-intro" aria-label="Student demo">
+    <aside className="beta-intro" aria-label="Explore Unfazed Beta">
       <div>
         <strong>
-          <Leaf size={17} /> Student demo
+          <Leaf size={17} /> Explore Unfazed Beta
         </strong>
         <p>
           Fictional therapists, simulated payments and demonstration data only.
@@ -89,8 +91,9 @@ export function BetaIntro({ compact = false }) {
         </p>
         {!compact && (
           <small>
-            Try both roles with Dr. Mira Sen, or pick another listing for
-            first-visit intake.
+            Clients find a therapist and book a session. Therapists manage
+            appointments and messages as Dr. Mira Sen. Open her practice for
+            sample chat or another listing for first-visit intake.
           </small>
         )}
       </div>
@@ -101,8 +104,8 @@ export function BetaIntro({ compact = false }) {
               {busy === role
                 ? 'Opening…'
                 : role === 'therapist'
-                  ? 'Try therapist'
-                  : 'Try client'}
+                  ? 'Explore as a Therapist'
+                  : 'Explore as a Client'}
             </button>
           ))}
           <button
