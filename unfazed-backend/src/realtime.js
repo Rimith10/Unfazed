@@ -22,7 +22,7 @@ module.exports = function listen(app, port, host, tls) {
         })
         if (
           token.until <= Date.now() / 1000 ||
-          (app.locals.invites && !app.locals.invites.has(token.scope))
+          (app.locals.beta && !/^[a-f0-9]{64}$/.test(token.scope || ''))
         )
           return deny()
         const user = await require('./models/therapist').findOne({

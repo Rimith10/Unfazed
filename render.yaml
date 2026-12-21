@@ -23,5 +23,3 @@ services:
         sync: false
       - key: BETA_FEEDBACK_URI
         sync: false
-      - key: BETA_INVITE_HASHES
-        sync: false

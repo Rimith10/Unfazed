@@ -3,19 +3,18 @@ const { start, binaryOptions } = require('./sandbox')
 const { store } = require('./feedback-store')
 async function launch({
   origin = 'http://127.0.0.1:5280',
-  invites,
   folder,
   port = 5280,
   tls,
 } = {}) {
   const { app, close } = await start(true, origin, true)
   const { gate } = require('./src/beta')
-  const authorize = gate(origin, invites)
+  const authorize = gate(origin, origin.startsWith('https:'))
+  await require('./src/beta').prepare()
   const database = await store(binaryOptions(), folder)
   app.locals.feedback = database.Feedback
   app.locals.beta = true
   app.locals.authorize = authorize
-  if (invites) app.locals.invites = invites
   const server = require('./src/realtime')(app, port, '127.0.0.1', tls)
   return {
     app,

@@ -4,11 +4,11 @@
 
 **Evidence** · API means an isolated integration assertion. Chrome means a browser action or rendered state. Review means source inspection. Fixture means synthetic provider input. A review entry does not claim a click or an external transaction. Reproduction steps are in TESTING.md.
 
-## Invitation beta addendum
+## Public beta addendum
 
-The academic audit below covers the complete local product. The separate friend beta uses isolated fictional workspaces, a BETA badge, a demo notice and private feedback. It deliberately disables standard account registration, OTP delivery and payment webhooks. The API requires invitations in hosted mode. Feedback is stored separately and can be reviewed from the owner's private terminal. See [BETA.md](BETA.md) for the setup and [TESTING.md](TESTING.md) for test evidence.
+The academic audit below covers the complete local product. The separate public beta uses isolated fictional workspaces, a BETA badge, a demo notice and private feedback. It deliberately disables standard account registration, OTP delivery and payment webhooks. Anonymous entry issues a workspace cookie. Private routes still require the matching role session. Feedback is stored separately and can be reviewed from the owner's private terminal. See [BETA.md](BETA.md) for the setup and [TESTING.md](TESTING.md) for test evidence.
 
-Deployment preparation now targets Vercel for the UI, Render for API and WebSockets, and dedicated Atlas databases for fictional practice data and feedback. Cloud services remain unprovisioned by this work. The local SSR-style profile metadata check applies to the bundled Express server. The restricted Vercel beta uses a generic no-index shell to keep invitations and workspace content private.
+Deployment preparation now targets Vercel for the UI, Render for API and WebSockets, and dedicated Atlas databases for fictional practice data and feedback. Cloud services remain unprovisioned by this work. The local SSR-style profile metadata check applies to the bundled Express server. The public Vercel beta uses a generic no-index shell.
 
 ## Requirements by module
 

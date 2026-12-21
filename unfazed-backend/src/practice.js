@@ -67,6 +67,7 @@ const Practice = mongoose.model(
   new mongoose.Schema(
     {
       _id: mongoose.Schema.Types.ObjectId,
+      betaExpiresAt: { type: Date, select: false },
       hours: Object,
       questions: [String],
       waiters: [String],
@@ -89,7 +90,7 @@ const visible =
   'name qualification bio specializations languages fee services slug'
 router.get('/profiles', async (req, res) => {
   const { slug, language, fee, when } = req.query
-  if (req.scope) await require('./beta').ensure(req.scope)
+  if (req.scope) await require('./beta').ensure(req)
   const filter = { ...published, ...(req.scope ? { space: req.scope } : {}) }
   if (when)
     check(

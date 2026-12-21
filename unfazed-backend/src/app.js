@@ -10,7 +10,7 @@ const protect = require('./middleware/authMiddleware')
 const app = express()
 if (process.env.TRUST_PROXY_HOPS === '1') app.set('trust proxy', 1)
 
-// Fail closed before serving any page, asset or API on the restricted origin.
+// Public entry creates a workspace. Private routes still require a scoped role.
 app.use(async (req, res, next) => {
   if (app.locals.authorize) {
     try {
@@ -19,6 +19,29 @@ app.use(async (req, res, next) => {
       return res.sendStatus(403)
     }
     res.set('Cache-Control', 'private, no-store')
+  }
+  if (app.locals.beta && req.path.toLowerCase().startsWith('/api/')) {
+    if (req.path === '/api/health') return next()
+    if (req.path === '/api/mode' && req.method === 'GET' && !req.scope)
+      return beta.issue(req, res, next)
+    if (!req.scope)
+      return res
+        .status(403)
+        .json({ message: 'Workspace expired. Reload to start a new demo.' })
+    return beta.traffic(req, res, () => {
+      if (
+        req.method !== 'POST' ||
+        [
+          '/api/leave',
+          '/api/feedback',
+          '/api/socket-ticket',
+          '/api/typing',
+          '/api/read',
+        ].includes(req.path)
+      )
+        return next()
+      return beta.writes(req, res, next)
+    })
   }
   next()
 })
@@ -116,7 +139,6 @@ app.use((req, res, next) => {
 })
 app.get('/api/mode', (req, res) =>
   res.json({
-    restricted: !!app.locals.invites && !req.scope,
     beta: !!app.locals.beta,
     simulation: !!app.locals.demo,
     feedback: !!app.locals.feedback,
@@ -126,7 +148,6 @@ const feedback = require('./feedback')
 app.post('/api/feedback', feedback.limit, feedback.submit)
 app.all('/api/feedback{/*path}', (req, res) => res.sendStatus(404))
 const beta = require('./beta')
-app.post('/api/invite', beta.inviteLimit, beta.accept)
 app.post('/api/leave', (req, res) => {
   for (const cookie of ['unfazed_token', 'pending', 'beta_space'])
     res.clearCookie(cookie, {

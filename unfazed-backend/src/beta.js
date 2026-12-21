@@ -5,95 +5,124 @@ const { parseCookie } = require('cookie')
 const { User, Practice } = require('./practice')
 const digest = (value) =>
   crypto.createHash('sha256').update(value).digest('hex')
-function invitationHashes(value) {
-  const list = (value || '').split(',').map((s) => s.trim())
-  if (!list.every((s) => /^[a-f0-9]{64}$/.test(s)))
-    throw Error('Set invite hashes')
-  return new Set(list.map(scopeFor))
+const lifetime = 12 * 3600
+const windowMs = 15 * 60000
+const issueLimit = rateLimit({
+  windowMs,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    message: 'Workspace limit reached. Please try again in 15 minutes.',
+  },
+})
+function issue(req, res, next) {
+  return issueLimit(req, res, () => {
+    const space = crypto.randomBytes(32).toString('hex')
+    res.cookie(
+      'beta_space',
+      jwt.sign({ space }, process.env.JWT_SECRET, {
+        audience: 'public-beta-space',
+        expiresIn: lifetime,
+      }),
+      {
+        httpOnly: true,
+        secure: process.env.FRONTEND_URL.startsWith('https:'),
+        sameSite: 'lax',
+        maxAge: lifetime * 1000,
+      },
+    )
+    next()
+  })
 }
-const scopeFor = (hash) => digest('workspace:' + hash)
-function workspace(res, space, secure) {
-  res.cookie(
-    'beta_space',
-    jwt.sign({ space }, process.env.JWT_SECRET, {
-      audience: 'beta-space',
-      expiresIn: '12h',
-    }),
-    { httpOnly: true, secure, sameSite: 'lax', maxAge: 43200000 },
-  )
-}
-function gate(origin, invites) {
+const traffic = rateLimit({
+  windowMs: 60000,
+  limit: 120,
+  keyGenerator: (req) => req.scope,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Please slow down and retry in a minute.' },
+})
+const writes = rateLimit({
+  windowMs: lifetime * 1000,
+  limit: 300,
+  keyGenerator: (req) => req.scope,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    message: 'Demo activity limit reached. Exit demo to start fresh.',
+  },
+})
+function gate(origin, secure) {
   const url = new URL(origin)
   if (
     url.origin !== origin ||
-    url.protocol !== (invites ? 'https:' : 'http:') ||
-    (!invites && url.hostname !== '127.0.0.1')
+    url.protocol !== (secure ? 'https:' : 'http:') ||
+    (!secure && url.hostname !== '127.0.0.1')
   )
     throw Error('Invalid beta origin')
   return async (req, res) => {
     if (
-      (!invites && req.headers.host !== url.host) ||
+      (!secure && req.headers.host !== url.host) ||
       (req.headers.origin && req.headers.origin !== origin)
     )
       throw Error('Origin rejected')
     const ticket = parseCookie(req.headers.cookie || '').beta_space
-    try {
-      const decoded = jwt.verify(ticket, process.env.JWT_SECRET, {
-        audience: 'beta-space',
-        algorithms: ['HS256'],
-      })
-      if (!invites || invites.has(decoded.space)) {
-        req.scope = decoded.space
-        req.accessExpires = decoded.exp
+    if (ticket) {
+      try {
+        const decoded = jwt.verify(ticket, process.env.JWT_SECRET, {
+          audience: 'public-beta-space',
+          algorithms: ['HS256'],
+        })
+        if (
+          /^[a-f0-9]{64}$/.test(decoded.space) &&
+          Number.isSafeInteger(decoded.exp)
+        ) {
+          req.scope = decoded.space
+          req.accessExpires = decoded.exp
+        }
+      } catch {
+        /* Only /api/mode can issue a replacement. */
       }
-    } catch {}
-    if (!req.scope) {
-      if (!res) throw Error('Missing workspace')
-      if (invites) {
-        if (!['/api/health', '/api/mode', '/api/invite'].includes(req.path))
-          throw Error('Invitation required')
-        return
-      }
-      req.scope = crypto.randomUUID().replaceAll('-', '')
-      workspace(res, req.scope, false)
     }
+    if (!res && !req.scope) throw Error('Workspace required')
   }
 }
-const inviteLimit = rateLimit({
-  skipSuccessfulRequests: true,
-  windowMs: 15 * 60000,
-  limit: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { message: 'Too many attempts. Please wait 15 minutes.' },
-})
-function accept(req, res) {
-  const invites = req.app.locals.invites
-  const code = req.body.code
-  if (
-    !invites ||
-    typeof code !== 'string' ||
-    !invites.has(scopeFor(digest(code.trim())))
+const budgets = () => User.db.collection('beta_creation_budgets')
+async function prepare() {
+  if (!['unfazed_beta_test', 'unfazed_test'].includes(User.db.name))
+    throw Error('Isolated database required')
+  await Promise.all(
+    [User.collection, Practice.collection, budgets()].map((c) =>
+      c.createIndex({ betaExpiresAt: 1 }, { expireAfterSeconds: 0 }),
+    ),
   )
-    return res.status(403).json({
-      message:
-        'That invitation is not valid. Ask the project owner for a new one.',
-    })
-  res.clearCookie('unfazed_token', {
-    secure: true,
-    httpOnly: true,
-    sameSite: 'lax',
-  })
-  workspace(res, scopeFor(digest(code.trim())), true)
-  res.json({ success: true })
+}
+// Atomic across Render processes. Keep only short-lived aggregate counts.
+async function reserveCreation() {
+  const bucket = Math.floor(Date.now() / windowMs)
+  const result = await budgets().findOneAndUpdate(
+    { _id: bucket },
+    {
+      $inc: { count: 1 },
+      $setOnInsert: { betaExpiresAt: new Date((bucket + 2) * windowMs) },
+    },
+    { upsert: true, returnDocument: 'after', includeResultMetadata: false },
+  )
+  if (result.count > 100)
+    throw Object.assign(
+      Error('Demo capacity reached. Try again in 15 minutes.'),
+      { public: true, status: 429 },
+    )
 }
 const pending = new Map()
 const directory = require('./config/demo.json')
 const slugFor = (scope, role) => role + '-' + digest(scope).slice(0, 16)
-async function pair(scope) {
+async function pair(scope, betaExpiresAt) {
   const primary = slugFor(scope, 'therapist')
   const existing = await User.findOne({ space: scope, slug: primary })
   if (existing && (await Practice.exists({ _id: existing.id }))) return
+  await reserveCreation()
   const hash = await require('bcryptjs').hash(crypto.randomUUID(), 10)
   async function account(key, name, fields = {}) {
     const slug = slugFor(scope, key)
@@ -103,6 +132,7 @@ async function pair(scope) {
         name,
         role: key === 'client' ? 'client' : 'therapist',
         space: scope,
+        betaExpiresAt,
         slug,
         email: slug + '@example.test',
         password_hash: hash,
@@ -168,6 +198,7 @@ async function pair(scope) {
         }
     await Practice.create({
       _id: owner._id,
+      betaExpiresAt,
       hours: {
         days: i === 3 ? [6, 7] : [1, 2, 3, 4, 5, 6, 7],
         start: 540 + i * 30,
@@ -181,11 +212,18 @@ async function pair(scope) {
     })
   }
 }
-async function ensure(scope) {
+async function ensure({ scope, accessExpires }) {
+  if (!scope || !(accessExpires > Date.now() / 1000))
+    throw Object.assign(Error('Workspace expired'), {
+      public: true,
+      status: 403,
+    })
   if (!pending.has(scope))
     pending.set(
       scope,
-      pair(scope).finally(() => pending.delete(scope)),
+      pair(scope, new Date(accessExpires * 1000)).finally(() =>
+        pending.delete(scope),
+      ),
     )
   return pending.get(scope)
 }
@@ -202,7 +240,7 @@ async function enter(req, res) {
   const role = req.body.role
   if (!['client', 'therapist'].includes(role))
     return res.status(400).json({ message: 'Choose a demo role.' })
-  await ensure(req.scope)
+  await ensure(req)
   const user = await User.findOne({
     space: req.scope,
     role,
@@ -220,11 +258,11 @@ async function enter(req, res) {
   res.json({ success: true })
 }
 module.exports = {
-  scopeFor,
   gate,
-  invitationHashes,
-  inviteLimit,
-  accept,
+  issue,
+  traffic,
+  writes,
+  prepare,
   ensure,
   enter,
   limit,

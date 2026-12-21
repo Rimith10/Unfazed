@@ -1,6 +1,6 @@
-# Unfazed private beta
+# Unfazed public link beta
 
-**Local preparation only. No public URL has been created.** The reviewed branch is final-audit. Obtain the owner's approval before pushing, connecting a repository, provisioning services, deploying or sending invitations. The instructions below separate local use from those future actions.
+**Local preparation only. No public URL has been created.** The reviewed branch is final-audit. Obtain the owner's approval before pushing, connecting a repository, provisioning services, deploying or sharing the URL. The instructions below separate local use from those future actions.
 
 ## Pick the testing environment
 
@@ -15,7 +15,7 @@ Use fictional details only. From the repository root run the build once, then st
 
 Private review uses a disposable MongoDB, mock inbox and payment simulator. Register your own fictional accounts with separate browser profiles, verify each displayed local code and log in at /login. Profile and account settings on /dashboard allow password-confirmed deletion. This disables the identity and removes identifying account fields, intake and conversations. Future appointments and holds are cancelled. Linked session IDs, billing records and inactive account placeholders remain until the temporary database shuts down. Multi-practice cleanup is sequential and intended only for isolated testing. Downloads, screenshots and backups are outside its reach.
 
-Beta never offers registration, OTP delivery or account deletion. Exit demo clears local access. For a fresh local practice use a separate browser profile. Hosted practice data persists for the invitation. Neither mode sends provider payments. See [INSTALL.md](INSTALL.md) for separate provider prerequisites.
+Beta never offers registration, OTP delivery or account deletion. Exit demo clears local access. For a fresh local practice use a separate browser profile. A hosted workspace lasts up to 12 hours in the same browser profile. Neither mode sends provider payments. See [INSTALL.md](INSTALL.md) for separate provider prerequisites.
 
 ## Local beta on Windows
 
@@ -27,7 +27,7 @@ From the Unfazed root, with Node 24 and both projects' dependencies installed, r
 Open [the local beta](http://127.0.0.1:5280). It binds to loopback only. Use this exact address. Ctrl+C stops the server. The build command refreshes the local dist folder. If a different bundled demo is running, finish that session first. No Atlas, Gmail, payment or deployment credentials are needed. See [INSTALL.md](INSTALL.md) for a fresh checkout.
 
 - **Explore as a Therapist** opens Dr. Mira Sen's practice. **Explore as a Client** opens therapist discovery as the linked fictional client. Choose Dr. Mira Sen for the returning-client journey. The dashboard keeps her sample appointment and practice chat. The other three directory entries support first-visit testing. Only Dr. Sen has a switchable therapist login.
-- **Exit demo** clears this browser's workspace and login cookies. Local practice data is temporary. A new browser profile gets a different local workspace. In the hosted beta the same invitation recovers the same Atlas workspace, even in a second browser. Separate browser profiles are needed for simultaneous therapist and client sessions.
+- **Exit demo** clears this browser's workspace and login cookies. Local practice data is temporary. A new browser profile gets a different local workspace. Switch roles within the same browser profile to see both sides of your practice. Tabs share the active role. A new browser profile or device starts independently. Workspace cookies are private. Never share them.
 - Registration and real OTP delivery are disabled on both beta servers. Test the standard registration flow with the separate local review command in the README. No actual payment is taken. WhatsApp is a queue stub.
 - **Give Feedback** opens beside Cosmos. The form accepts an optional nickname, one of three categories, a rating of 1–5 and a description of 5–2,000 characters. URLs lose their query strings and fragments. Profile slugs become /profile. The API limits submissions to six attempts per workspace every 15 minutes. Avoid all personal, medical and financial data. Basic filters cannot catch every sensitive detail.
 
@@ -41,7 +41,7 @@ This reads local responses, including after a restart. Local feedback uses a sep
 
 ## Future hosted setup after approval
 
-One Vercel URL serves the interface and forwards /api requests to Render. A server-issued ticket authorizes the direct secure Socket.IO connection to Render. The public frontend assets and invitation screen are visible to anyone with the URL. The data and API require an invitation, except the health, mode and invitation endpoints. This is a student beta with fictional records.
+One Vercel URL serves the interface and forwards /api requests to Render. A server-issued ticket authorizes the direct secure Socket.IO connection to Render. Anyone with the URL can load the homepage. The server issues a signed, HTTP-only SameSite=Lax cookie with a random 256-bit identifier and a fixed 12-hour lifetime. Hosted cookies require HTTPS. A separate one-hour demo login authorizes the selected role. Re-select a role if it expires. Refreshing preserves the workspace while its cookie remains valid.
 
 ### 1. Prepare isolated MongoDB Atlas access
 
@@ -55,13 +55,13 @@ Use a **new beta Atlas project or cluster**. Keep the existing live cluster, loc
 
 Allow the chosen Render service's outbound addresses in the Atlas access list. Allow only the owner's current address for private review. Do not open the cluster to all IPs. Confirm both database users can authenticate before testing. See [Render outbound addresses](https://render.com/docs/outbound-ip-addresses) and [Atlas access lists](https://www.mongodb.com/docs/atlas/security/ip-access-list/).
 
-### 2. Prepare one invitation per friend
+### 2. Check capacity and cleanup
 
-Run once per tester in a private interactive terminal, only when preparing to invite them.
+The homepage creates no practice records. The first directory or role request provisions five fictional accounts and four practices. The beta service creates MongoDB TTL indexes on betaExpiresAt for both collections and for beta_creation_budgets. Permit index creation in the dedicated practice database. Expired cookies lose access immediately. MongoDB later removes expired records asynchronously. Exit demo forgets browser access without waiting for cleanup. Existing records without an expiry field are outside this policy. Feedback has no workspace expiry and remains available only through the private owner workflow.
 
-    npm.cmd run invite --prefix unfazed-backend
-
-Keep the private invitation for that friend. Put only the second value, its digest, in the comma-separated Render setting BETA_INVITE_HASHES. Do not put either in the repository, the frontend or a URL. Anyone who has the same invitation can reopen the same fictional practice. Use a different invitation per person. Removing a digest on Render and restarting the service revokes access to that workspace. This does not erase stored records. Maintain a separate retention and deletion schedule for test records and feedback.
+- New browser sessions are limited to 20 per observed IP per 15 minutes. The shared database budget allows 100 new workspace initializations per fixed 15-minute window. A full budget leaves existing workspaces available.
+- Per workspace, allow 120 API requests per minute, 300 ordinary write attempts per 12 hours, 30 role switches and six feedback attempts per 15 minutes. Feedback, exit, socket tickets and chat presence/read signals are excluded from the ordinary write counter.
+- The shared initialization budget survives server restarts. Other rate limits are process-local. Before posting on Instagram, verify proxy IP attribution with two networks, monitor Atlas usage and set hosting alerts. Shared egress addresses may group unrelated visitors. Review persistent feedback retention separately.
 
 ### 3. Configure the two hosts
 
@@ -74,7 +74,6 @@ Decide the final stable Vercel production origin and Render service name togethe
 | FRONTEND_URL | Exact HTTPS production Vercel origin |
 | JWT_SECRET | Independent random secret of at least 32 characters. The Blueprint generates it. Keep stable between releases. |
 | BETA_DATA_URI, BETA_FEEDBACK_URI | The two dedicated Atlas URIs above, with different usernames |
-| BETA_INVITE_HASHES | One or more invitation digests separated by commas |
 | NODE_ENV, TRUST_PROXY_HOPS | production and 1 as configured. Verify proxy behavior and client IP attribution on the real host. |
 
 Render provides PORT. Do not configure Atlas review, Gmail, OTP, Razorpay or regular production database credentials on this service. The hosted beta is deliberately limited to the demo workflows.
@@ -91,12 +90,12 @@ Use a trusted private terminal with the owner-only BETA_REVIEW_URI supplied thro
 
 This command reads only the dedicated feedback collection. Alternatively, use Atlas with the owner read-only account. Treat all free text as untrusted.
 
-### 5. Acceptance before inviting anyone
+### 5. Acceptance before sharing the link
 
-1. Check the Render health endpoint and the same /api/health path through Vercel. Both should report Connected. Test an actual feedback insert separately because health reports connection state only.
-2. Open Vercel in a clean browser. Verify invitation rejection, no ordinary registration or OTP response, denied profile/API access before entry, and successful entry with a private test invitation. Check that secure HTTP-only cookies survive a reload.
-3. Use two different invitations to confirm isolation. Use the same test invitation in two separate browser profiles to test both roles, booking, payment simulation, direct WSS chat and a shared note. Check that a private note never appears on the client.
-4. Test feedback from a query-bearing page, review with the owner account, restart the hosted service and check persistence. Confirm there is no tester-facing read endpoint. Check a revoked invitation and actual mobile devices.
-5. Once the owner accepts the result, share only the Vercel HTTPS address plus each friend's individual invitation privately. Ask testers to use fictional data, exit when finished and report issues via Give Feedback.
+1. Check /api/health through both hosts. Open the homepage in a clean browser and check the notice. Confirm the workspace cookie is secure and survives reload.
+2. Explore as a Client, book Dr. Mira Sen, simulate payment and download a receipt. Refresh and switch to the therapist role in that browser to verify the appointment and chat. Check registration, OTP and deletion remain unavailable.
+3. Open a second browser profile. Verify different records and denial of the first visitor's URLs. Exit and verify that the dashboard requires a role again.
+4. Submit fictional feedback, verify owner access and persistence through a hosted restart, and check expiration on Atlas. Verify actual phones, Instagram's in-app browser and WebSocket reconnection.
+5. After approval, share only the Vercel HTTPS homepage. No code or account is required. Ask visitors to use fictional information only.
 
-**Current limits** · No hosted endpoint, Atlas access, cloud logs or provider routing have been verified. The automated mobile checks use Chrome emulation. Invitation access is reusable and is not an identity-verification service. A real clinical launch would need a separate review of security, consent, retention and operational controls.
+No public endpoint or actual cloud configuration has been verified. The automated browser suite uses local HTTPS and Chrome mobile emulation.

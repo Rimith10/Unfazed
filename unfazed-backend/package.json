@@ -9,7 +9,6 @@
     "demo": "node sandbox.js",
     "beta": "node beta.js",
     "hosted": "node hosted.js",
-    "invite": "node invite.js",
     "feedback:atlas": "node hosted.js --feedback",
     "test:beta": "node --test beta.test.js deployment.test.js",
     "feedback": "node feedback-store.js",

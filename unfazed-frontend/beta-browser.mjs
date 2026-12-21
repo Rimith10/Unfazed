@@ -4,16 +4,10 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
-import crypto from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import beta from '../unfazed-backend/beta.js'
-import { invitationHashes } from '../unfazed-backend/src/beta.js'
 const temp = fs.mkdtempDisposableSync(
   path.join(os.tmpdir(), 'unfazed-browser-'),
-)
-const code = crypto.randomBytes(24).toString('base64url')
-const invites = invitationHashes(
-  crypto.createHash('sha256').update(code).digest('hex'),
 )
 const origin = 'https://127.0.0.1:5481',
   upstream = 'https://127.0.0.1:5482'
@@ -61,7 +55,6 @@ try {
   await build({ build: { outDir, emptyOutDir: false }, logLevel: 'error' })
   backend = await beta.launch({
     origin,
-    invites,
     folder: path.join(temp.path, 'db'),
     port: 5482,
     tls,
@@ -80,7 +73,7 @@ try {
   browser = await chromium.launch({ channel: 'chrome' })
   const errors = [],
     issues = []
-  async function mobile(width) {
+  async function mobile(width, shared) {
     const page = await browser.newPage({
       viewport: { width, height: 780 },
       isMobile: true,
@@ -98,9 +91,17 @@ try {
         ? r.continue()
         : r.abort(),
     )
+    // Emulate two tabs of one visitor with independent role cookies for chat.
+    if (shared)
+      await page
+        .context()
+        .addCookies(
+          (await shared.context().cookies()).filter(
+            (c) => c.name === 'beta_space',
+          ),
+        )
     await page.goto(origin)
-    await page.locator('[name=code]').fill(code)
-    await button(page, 'Explore Unfazed').click()
+    assert.equal(await page.locator('[name=code]').count(), 0)
     await button(page, 'Give Feedback').waitFor()
     return page
   }
@@ -166,9 +167,9 @@ try {
     assert.equal(await p.locator('[name=otp],[name=password]').count(), 0)
   }
   console.log(
-    'Mobile feedback, invite, navigation and protected demo screens passed',
+    'Mobile feedback, anonymous entry, navigation and protected demo screens passed',
   )
-  const therapist = await mobile(390)
+  const therapist = await mobile(390, p)
   await button(therapist, 'Explore as a Therapist').click()
   await therapist.getByText('Practice chat').waitFor()
   await fit(therapist)
@@ -186,6 +187,8 @@ try {
   await p.getByText(/Simulated decline/).waitFor()
   await button(p, 'Simulate payment / use credit').click()
   await p.getByText('Download invoice').waitFor()
+  await p.reload()
+  await p.getByText('Download invoice').waitFor()
   await fit(p)
   await p.getByText('Practice chat').click()
   await p.locator('[name=body]').fill('Mobile beta greeting')
@@ -195,7 +198,10 @@ try {
   await button(therapist, 'Send').click()
   await p.getByText(/Mobile reply/).waitFor()
   await button(p, 'Exit demo').click()
-  await button(p, 'Explore Unfazed').waitFor()
+  await p.waitForURL(origin + '/')
+  await button(p, 'Explore as a Client').waitFor()
+  await p.goto(origin + '/dashboard')
+  await p.getByText('Log in to continue').waitFor()
   assert.deepEqual(errors, [])
   assert.deepEqual(issues, [])
   console.log(

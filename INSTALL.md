@@ -4,7 +4,7 @@ Use Node.js 24 with npm, PowerShell and an up-to-date desktop Chrome for browser
 
 ## Beta and academic review modes
 
-Use [BETA.md](BETA.md) for the private beta with durable feedback and role switching. Once dependencies are installed, build the frontend and use **npm.cmd run beta --prefix unfazed-backend** at http://127.0.0.1:5280. The instructions below use the separate academic review mode to demonstrate registration and verification with fictional inboxes.
+Use [BETA.md](BETA.md) for the public beta with durable feedback and role switching. Once dependencies are installed, build the frontend and use **npm.cmd run beta --prefix unfazed-backend** at http://127.0.0.1:5280. The instructions below use the separate academic review mode to demonstrate registration and verification with fictional inboxes.
 
 ## First run
 
@@ -45,7 +45,7 @@ The regular backend start and dev commands read the preserved backend environmen
 | SERVE_UI, TRUST_PROXY_HOPS | Serve dist in one process and specify the trusted reverse proxy count. Enable the one-hop option only behind exactly one trusted proxy. |
 | VITE_API_BASE_URL | Public API address only. Local Vite defaults to http://localhost:5000/api. Same-origin builds default to /api. |
 
-The Render Blueprint is for the restricted beta API. Vercel serves its frontend and proxies /api. See [BETA.md](BETA.md) for the dedicated Atlas databases and approved deployment steps. The provider settings above apply only to the separate regular server. A provider checkout still needs approved test credentials, test capture enabled and an HTTPS webhook endpoint. Use HTTPS, secure cookies, the same site for API and UI, and WebSocket support in any future hosted setup. No publication is required for these local checks.
+The Render Blueprint is for the public beta API. Vercel serves its frontend and proxies /api. See [BETA.md](BETA.md) for the dedicated Atlas databases and approved deployment steps. The provider settings above apply only to the separate regular server. A provider checkout still needs approved test credentials, test capture enabled and an HTTPS webhook endpoint. Use HTTPS, secure cookies, the same site for API and UI, and WebSocket support in any future hosted setup. No publication is required for these local checks.
 
 ## Optional Razorpay test account
 

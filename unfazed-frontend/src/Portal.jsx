@@ -62,8 +62,7 @@ export default function Portal({ beta }) {
             </p>
             <p>
               No email, password or verification code is needed. Use Exit demo
-              to clear access on this device. In a hosted test, your invitation
-              reopens your own practice.
+              to start fresh. Your workspace lasts up to 12 hours in this browser.
             </p>
           </section>
         ) : (

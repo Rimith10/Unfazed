@@ -15,12 +15,11 @@ const uri = (name, db) =>
 const env = {
   FRONTEND_URL: 'https://beta.example.test',
   JWT_SECRET: random(),
-  BETA_INVITE_HASHES: random(),
   BETA_DATA_URI: uri('practice', 'unfazed_beta_test'),
   BETA_FEEDBACK_URI: uri('feedback', 'unfazed_feedback_test'),
 }
 test('Dedicated Atlas configuration validates offline and fails closed', () => {
-  assert.equal(settings(env).invites.size, 1)
+  assert.equal(typeof settings(env).authorize, 'function')
   for (const key of Object.keys(env))
     assert.throws(() => settings({ ...env, [key]: undefined }))
   for (const invalid of [
@@ -30,7 +29,6 @@ test('Dedicated Atlas configuration validates offline and fails closed', () => {
     { BETA_DATA_URI: env.BETA_FEEDBACK_URI },
     { BETA_FEEDBACK_URI: uri('practice', 'unfazed_feedback_test') },
     { BETA_DATA_URI: env.BETA_DATA_URI + '&tls=false' },
-    { BETA_INVITE_HASHES: 'not-a-digest' },
     { BETA_DATA_URI: undefined, MONGO_URI: env.BETA_DATA_URI },
   ])
     assert.throws(() => settings({ ...env, ...invalid }))

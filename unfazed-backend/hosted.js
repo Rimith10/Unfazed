@@ -22,13 +22,12 @@ function settings(env = process.env) {
   if (!origin || !env.JWT_SECRET || env.JWT_SECRET.length < 32)
     throw Error('Invalid server settings')
   const beta = require('./src/beta')
-  const invites = beta.invitationHashes(env.BETA_INVITE_HASHES)
-  const authorize = beta.gate(origin, invites)
+  const authorize = beta.gate(origin, true)
   const data = atlas('BETA_DATA_URI', 'unfazed_beta_test', env)
   const feedback = atlas('BETA_FEEDBACK_URI', 'unfazed_feedback_test', env)
   if (new URL(data).username === new URL(feedback).username)
     throw Error('Separate database accounts required')
-  return { data, feedback, invites, authorize }
+  return { data, feedback, authorize }
 }
 async function main() {
   const review = process.argv.includes('--feedback')
@@ -61,7 +60,7 @@ async function main() {
     }
     return
   }
-  const { invites, authorize } = config
+  const { authorize } = config
   process.env.SERVE_UI = 'false'
   process.env.NODE_ENV = 'production'
   for (const key of [
@@ -77,7 +76,6 @@ async function main() {
   Object.assign(app.locals, {
     demo: true,
     beta: true,
-    invites,
     authorize,
     feedback: Feedback,
   })
@@ -86,6 +84,7 @@ async function main() {
     tls: true,
   })
   await Promise.all(Object.values(mongoose.models).map((m) => m.init()))
+  await require('./src/beta').prepare()
   await require('./src/services/entitlements').configure()
   const server = require('./src/realtime')(
     app,
@@ -102,7 +101,7 @@ module.exports = { atlas, settings }
 if (require.main === module)
   main().catch(() => {
     console.error(
-      'Beta unavailable. Check restricted deployment settings and Atlas permissions.',
+      'Beta unavailable. Check public beta deployment settings and Atlas permissions.',
     )
     process.exit(1)
   })

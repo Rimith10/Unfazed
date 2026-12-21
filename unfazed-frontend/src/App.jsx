@@ -4,7 +4,7 @@ import SearchBar from './components/searchbar'
 import HowItWorks from './components/howitworks'
 import WhyUnfazed from './components/whyunfazed'
 import { api } from './api'
-import { BetaIntro, Invite } from './components/Beta'
+import { BetaIntro } from './components/Beta'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import Wellness from './components/wellness'
 import FAQ from './components/FAQ'
@@ -18,7 +18,12 @@ function App() {
   useEffect(() => {
     api('/mode')
       .then(set)
-      .catch(() => set({ unavailable: true }))
+      .catch((error) =>
+        set({
+          unavailable: true,
+          reason: error.cause?.response?.status === 429 ? error.message : '',
+        }),
+      )
   }, [])
   if (!mode)
     return (
@@ -30,12 +35,12 @@ function App() {
     return (
       <main className="portal">
         <p role="alert">
-          We couldn’t connect to Unfazed. Please retry in a moment.
+          {mode.reason ||
+            'We couldn’t connect to Unfazed. Please retry in a moment.'}
         </p>
         <button onClick={() => location.reload()}>Retry</button>
       </main>
     )
-  if (mode.restricted) return <Invite />
   const notice = mode.simulation ? <BetaIntro compact={!mode.beta} /> : null
   if (location.pathname !== '/')
     return (

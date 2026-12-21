@@ -4,54 +4,6 @@ import { MessageSquarePlus, X, Leaf, CheckCircle2 } from 'lucide-react'
 import { api } from '../api'
 import '../beta.css'
 
-export function Invite() {
-  const [error, fail] = useState(''),
-    [busy, set] = useState(false)
-  return (
-    <main className="portal">
-      <a href="/">
-        🌿 Unfazed <Badge />
-      </a>
-      <section style={{ maxWidth: 490, margin: '7vh auto' }}>
-        <h1>Welcome to Serenity</h1>
-        <p>
-          This private student beta uses fictional therapists, demonstration
-          data and simulated payments. Leave out sensitive personal, medical and
-          financial information.
-        </p>
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault()
-            const code = e.currentTarget.elements.code.value
-            set(true)
-            try {
-              await api('/invite', { code })
-              location.replace('/')
-            } catch (err) {
-              fail(err.message)
-              set(false)
-            }
-          }}
-        >
-          <label>
-            Your private invitation
-            <input
-              type="password"
-              autoComplete="off"
-              name="code"
-              required
-              maxLength={100}
-            />
-          </label>
-          <p role="alert">{error}</p>
-          <button disabled={busy}>
-            {busy ? 'Checking…' : 'Explore Unfazed'}
-          </button>
-        </form>
-      </section>
-    </main>
-  )
-}
 export function Badge() {
   return <span className="beta-tag">BETA</span>
 }
@@ -85,7 +37,9 @@ export function BetaIntro({ compact = false }) {
           <Leaf size={17} /> Explore Unfazed Beta
         </strong>
         <p>
-          Fictional therapists, simulated payments and demonstration data only.
+          {compact
+            ? 'Fictional therapists, simulated payments and demonstration data only.'
+            : 'Use fictional information only. Therapists, payments and records are simulated.'}
           Please don’t enter sensitive personal, medical or financial
           information.
         </p>
