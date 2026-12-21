@@ -1,5 +1,6 @@
-// The only public build setting is the HTTPS origin of the Render service.
-const upstream = process.env.VITE_SOCKET_ORIGIN
+// Config compilation precedes Vite. Validate the public beta default and overrides alike.
+const upstream =
+  process.env.VITE_SOCKET_ORIGIN?.trim() ?? 'https://unfazed-beta-api.onrender.com'
 if (!upstream || !/^https:\/\/[a-z0-9-]+\.onrender\.com$/.test(upstream))
   throw Error('Set the canonical HTTPS Render origin without a trailing slash')
 export const config = {
@@ -10,6 +11,8 @@ export const config = {
 
 // Keep import-time metadata static. Add complete origin-dependent rules at build time.
 Object.assign(config, {
+  // Use the same validated origin for the browser bundle, API proxy and CSP.
+  buildCommand: `VITE_SOCKET_ORIGIN=${upstream} npm run build`,
   rewrites: [
     { source: '/api/:path*', destination: upstream + '/api/:path*' },
     { source: '/:slug([a-zA-Z0-9-]+)', destination: '/index.html' },
