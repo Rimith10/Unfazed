@@ -1,4 +1,13 @@
-# Unfazed · final local audit
+# Unfazed · private beta preparation
+
+Branch **final-audit**. [Beta setup and remaining checks](BETA.md) · [Testing](TESTING.md)
+
+- Prepared the invite-only hosted beta, same-origin Vercel API rewrite, direct Render WebSocket tickets, separate Atlas connection guards, local role switching and persistent private feedback. No public services launched.
+- Fixed a local feedback durability failure found during a rapid Windows shutdown. Acknowledged submissions now use journaled writes. The owned local store flushes on shutdown. All three test entries survived two immediate restarts.
+- Passed beta API and offline deployment configuration tests, ESLint and the mobile split-host HTTPS/WSS browser test with security headers. The browser test built into a temporary directory. Production-only backend dependencies installed and modules loaded in an isolated directory.
+- Pending approval and platform access for actual provisioning, deployment, hosted cookie and routing verification, Atlas permissions and physical-device testing. No push or deployment. Existing local environment files and live database untouched.
+
+## Previous local academic audit
 
 The integrated branch is final-audit. See [completion evidence](COMPLETION.md), [installation](INSTALL.md) and [test guide](TESTING.md).
 

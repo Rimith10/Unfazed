@@ -17,6 +17,17 @@ Use fictional data only. Work from the repository root after installation. Every
 
 Run review.mjs only after starting the bundled review build. The browser suite starts separate processes on 5100 and 5273. It blocks external HTTPS resources, including web fonts, for reproducibility. The OTP error message in the recovery test is intentional. Check the final process result. There is no separate pre-existing unit-test command. Schedule and entitlement assertions run in the integration journey.
 
+## Private beta checks
+
+Run these commands with Node 24 from the project root. The split browser test requires desktop Chrome and OpenSSL from Git for Windows or the system path. Ports 5481 and 5482 must be available on loopback.
+
+    npm.cmd run test:beta --prefix unfazed-backend
+    npm.cmd run browser:beta --prefix unfazed-frontend
+
+Both passed on disposable databases. The API test covers invitation gating, cross-workspace denial, four fictional practices, disabled OTP routes, feedback validation, read denial, rate limits and persistence through two immediate restarts. The configuration tests reject incomplete or misdirected Atlas settings without connecting to Atlas.
+
+The browser test imports the Vercel configuration using a synthetic Render hostname, checks its rewrite destinations, applies the security headers with a loopback WSS host and simulates the API proxy locally. It checks 320 and 390 px mobile layouts, registration route restrictions, feedback and Aura positioning, a feedback accessibility scan, role switching, booking, payment simulation, two-way chat and exit. It does not contact hosted providers. Follow [BETA.md](BETA.md) for the remaining post-approval checks.
+
 ## Hands-on acceptance
 
 1. Open the homepage at desktop and mobile widths. Use Tab, Enter and Escape. Verify the menu, anchors, FAQ, sample chart period, footer disclosures and Aura. Send hello, wait for a reply and clear it. Filter by English alone for four seed results. English plus above ₹2,000 should be empty. Reset for five profiles.

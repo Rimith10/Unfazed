@@ -4,6 +4,15 @@ A fictional Indian therapy practice demo. Never enter real clinical, identity or
 
 [Installation](INSTALL.md) · [Testing and walkthrough](TESTING.md) · [Requirement audit](COMPLETION.md) · [Status](STATUS.md)
 
+## Private beta
+
+See [BETA.md](BETA.md) for the invitation workflow, local feedback review and the future Vercel, Render and Atlas setup. Nothing has been published. The dedicated beta uses fictional role switching and a persistent feedback database. The separate academic review build below retains signup and local OTP testing.
+
+    npm.cmd run build --prefix unfazed-frontend
+    npm.cmd run beta --prefix unfazed-backend
+
+Open [the local beta](http://127.0.0.1:5280). Use the exact address. Stop with Ctrl+C.
+
 ## Windows quick start
 
 Use Node 24 and npm. From the Unfazed root, install once on a fresh checkout.
@@ -73,5 +82,5 @@ Use only a dedicated empty project database and approved test accounts. Preserve
 
 - Set PORT, NODE_ENV, FRONTEND_URL (exact origin without trailing slash), MONGO_URI, independent random JWT_SECRET and OTP_SECRET, JWT_EXPIRES_IN, EMAIL_USER and EMAIL_PASS (Gmail app password). The regular connection selects the database named unfazed. Configure the mail account before signup.
 - Use only Razorpay test credentials in RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET. Configure a separate RAZORPAY_WEBHOOK_SECRET for payment.captured at **/api/webhook** on the public HTTPS API. Set test auto-capture. The server rejects live key prefixes. No secrets belong in Vite.
-- VITE_API_BASE_URL defaults to http://localhost:5000/api in development and /api in production. Vite uses port 5173 strictly. The Render blueprint builds both projects and serves the SPA and API together. Set SERVE_UI=true for this layout, and TRUST_PROXY_HOPS=1 only behind exactly one trusted proxy. Use HTTPS and a WebSocket-capable host. Public deployment requires owner approval.
+- The development server proxies /api and Socket.IO to the local backend. Production uses /api on the frontend origin. The Render Blueprint now starts the restricted API only. Vercel serves the frontend. See [BETA.md](BETA.md) before any future hosted setup.
 - The plan switch is disabled outside the sandbox. Outside the demo an operator assigns a configured plan. WhatsApp is a stub. An unpaid reservation expires after 15 minutes or at the session start, whichever comes first. A late capture is flagged for review. There are no automated refunds, video calls or subscription billing. Invoice GST is a zero-rate training example. See STATUS.md for verification boundaries.
