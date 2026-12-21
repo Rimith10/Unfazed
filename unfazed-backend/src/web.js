@@ -16,6 +16,7 @@ module.exports = (app) => {
     if (slug === 'api' || !/^[-a-z0-9]+$/.test(slug)) return next()
     const u = await User.findOne({
       slug,
+      ...(req.scope ? { space: req.scope } : {}),
       role: 'therapist',
       isEmailVerified: true,
       isProfileComplete: true,

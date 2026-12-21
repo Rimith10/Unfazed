@@ -69,7 +69,11 @@ function memory(Model) {
     },
   })
 }
-async function start(real = false, origin = 'http://localhost:5173', bundled=false) {
+async function start(
+  real = false,
+  origin = 'http://localhost:5173',
+  bundled = false,
+) {
   const random = () => require('crypto').randomBytes(32).toString('hex')
   Object.assign(process.env, {
     SERVE_UI: String(bundled),
@@ -92,15 +96,7 @@ async function start(real = false, origin = 'http://localhost:5173', bundled=fal
   app.locals.demo = true
   let db
   if (real) {
-    const cached = require('path').join(
-      require('os').homedir(),
-      '.cache',
-      'mongodb-binaries',
-      'unfazed-mongod-8.0.12.exe',
-    )
-    const binary = { version: '8.0.12' }
-    if (process.platform === 'win32' && require('fs').existsSync(cached))
-      binary.systemBinary = cached
+    const binary = binaryOptions()
     db = await require('mongodb-memory-server-core').MongoMemoryServer.create({
       binary,
     })
@@ -189,12 +185,36 @@ async function seed() {
     })
   }
 }
-module.exports = { start, seed }
-const bundled=process.argv.includes('--bundled')
+function binaryOptions() {
+  const cached = require('path').join(
+    require('os').homedir(),
+    '.cache',
+    'mongodb-binaries',
+    'unfazed-mongod-8.0.12.exe',
+  )
+  const binary = { version: '8.0.12' }
+  if (process.platform === 'win32' && require('fs').existsSync(cached))
+    binary.systemBinary = cached
+  return binary
+}
+module.exports = { start, seed, binaryOptions }
+const bundled = process.argv.includes('--bundled')
 if (require.main === module)
-  start(process.argv.includes('--mongo'),bundled?'http://127.0.0.1:5274':undefined,bundled).then(async ({ app }) => {
+  start(
+    process.argv.includes('--mongo'),
+    bundled ? 'http://127.0.0.1:5274' : undefined,
+    bundled,
+  ).then(async ({ app }) => {
     await seed()
-    require('./src/realtime')(app,bundled?5274:5000,bundled?'127.0.0.1':'localhost').on('listening', () =>
-      console.log(bundled?'Local demo ready at http://127.0.0.1:5274':'Local demo ready'),
+    require('./src/realtime')(
+      app,
+      bundled ? 5274 : 5000,
+      bundled ? '127.0.0.1' : 'localhost',
+    ).on('listening', () =>
+      console.log(
+        bundled
+          ? 'Local demo ready at http://127.0.0.1:5274'
+          : 'Local demo ready',
+      ),
     )
   })

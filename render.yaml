@@ -1,36 +1,27 @@
 services:
   - type: web
-    name: unfazed
+    name: unfazed-beta-api
     runtime: node
-    buildCommand: npm ci --prefix unfazed-frontend --include=dev && npm run build --prefix unfazed-frontend && npm ci --prefix unfazed-backend --omit=dev
-    startCommand: npm start --prefix unfazed-backend
+    rootDir: unfazed-backend
+    branch: final-audit
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --omit=dev
+    startCommand: npm run hosted
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
         value: "24"
       - key: NODE_ENV
         value: production
-      - key: SERVE_UI
-        value: "true"
       - key: TRUST_PROXY_HOPS
         value: "1"
-      - key: VITE_API_BASE_URL
-        value: /api
       - key: JWT_SECRET
-        generateValue: true
-      - key: OTP_SECRET
         generateValue: true
       - key: FRONTEND_URL
         sync: false
-      - key: MONGO_URI
+      - key: BETA_DATA_URI
         sync: false
-      - key: EMAIL_USER
+      - key: BETA_FEEDBACK_URI
         sync: false
-      - key: EMAIL_PASS
-        sync: false
-      - key: RAZORPAY_KEY_ID
-        sync: false
-      - key: RAZORPAY_KEY_SECRET
-        sync: false
-      - key: RAZORPAY_WEBHOOK_SECRET
+      - key: BETA_INVITE_HASHES
         sync: false

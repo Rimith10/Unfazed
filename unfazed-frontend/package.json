@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "browser:beta": "node beta-browser.mjs",
     "browser": "node browser.mjs",
     "dev": "vite",
     "build": "vite build",

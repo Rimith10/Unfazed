@@ -3,7 +3,9 @@ import Hero from './components/hero'
 import SearchBar from './components/searchbar'
 import HowItWorks from './components/howitworks'
 import WhyUnfazed from './components/whyunfazed'
-import { lazy, Suspense } from 'react'
+import { api } from './api'
+import { BetaIntro, Invite } from './components/Beta'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import Wellness from './components/wellness'
 import FAQ from './components/FAQ'
 import Footer from './components/footer'
@@ -12,18 +14,43 @@ import AIAssistant from './components/AIAssistant'
 const Portal = lazy(() => import('./Portal'))
 const ForTherapists = lazy(() => import('./components/fortherapists'))
 function App() {
+  const [mode, set] = useState()
+  useEffect(() => {
+    api('/mode')
+      .then(set)
+      .catch(() => set({ unavailable: true }))
+  }, [])
+  if (!mode)
+    return (
+      <p className="p-6" role="status">
+        Opening Unfazed…
+      </p>
+    )
+  if (mode.unavailable)
+    return (
+      <main className="portal">
+        <p role="alert">
+          We couldn’t connect to Unfazed. Please retry in a moment.
+        </p>
+        <button onClick={() => location.reload()}>Retry</button>
+      </main>
+    )
+  if (mode.restricted) return <Invite />
+  const notice = mode.simulation ? <BetaIntro compact={!mode.beta} /> : null
   if (location.pathname !== '/')
     return (
       <>
+        {notice}
         <Suspense fallback={<p role="status">Loading…</p>}>
-          <Portal />
+          <Portal beta={mode.beta} />
         </Suspense>
-        <AIAssistant />
+        <AIAssistant feedback={mode.feedback} />
       </>
     )
   return (
     <>
       <Navbar />
+      {notice}
 
       <main>
         <Hero />
@@ -38,7 +65,7 @@ function App() {
       </main>
 
       <Footer />
-      <AIAssistant />
+      <AIAssistant feedback={mode.feedback} />
     </>
   )
 }

@@ -10,6 +10,18 @@ const protect = require('./middleware/authMiddleware')
 const app = express()
 if (process.env.TRUST_PROXY_HOPS === '1') app.set('trust proxy', 1)
 
+// Fail closed before serving any page, asset or API on the restricted origin.
+app.use(async (req, res, next) => {
+  if (app.locals.authorize) {
+    try {
+      await app.locals.authorize(req, res)
+    } catch {
+      return res.sendStatus(403)
+    }
+    res.set('Cache-Control', 'private, no-store')
+  }
+  next()
+})
 // Security
 
 app.use(
@@ -42,6 +54,7 @@ app.use(
 
 app.post(
   '/api/webhook',
+  (req, res, next) => (app.locals.beta ? res.sendStatus(404) : next()),
   express.raw({ type: 'application/json' }),
   require('./services/payments').webhook(require('./practice').Practice),
 )
@@ -71,7 +84,9 @@ app.get('/', (req, res) => {
 // Health check
 
 app.get('/api/health', (req, res) => {
-  const connected = mongoose.connection.readyState === 1
+  const connected =
+    mongoose.connection.readyState === 1 &&
+    (!app.locals.beta || app.locals.feedback?.db.readyState === 1)
 
   res.status(connected ? 200 : 503).json({
     success: connected,
@@ -97,6 +112,49 @@ app.use((req, res, next) => {
     (!req.body || Array.isArray(req.body) || typeof req.body !== 'object')
   )
     return res.status(400).json({ message: 'Expected a JSON object.' })
+  next()
+})
+app.get('/api/mode', (req, res) =>
+  res.json({
+    restricted: !!app.locals.invites && !req.scope,
+    beta: !!app.locals.beta,
+    simulation: !!app.locals.demo,
+    feedback: !!app.locals.feedback,
+  }),
+)
+const feedback = require('./feedback')
+app.post('/api/feedback', feedback.limit, feedback.submit)
+app.all('/api/feedback{/*path}', (req, res) => res.sendStatus(404))
+const beta = require('./beta')
+app.post('/api/invite', beta.inviteLimit, beta.accept)
+app.post('/api/leave', (req, res) => {
+  for (const cookie of ['unfazed_token', 'pending', 'beta_space'])
+    res.clearCookie(cookie, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.FRONTEND_URL.startsWith('https:'),
+    })
+  res.json({ success: true })
+})
+app.post('/api/demo', beta.limit, beta.enter)
+app.post('/api/socket-ticket', protect, (req, res) => {
+  const user = req.therapist
+  const remaining = require('jsonwebtoken').decode(
+    req.cookies.unfazed_token,
+  ).exp
+  const until = Math.min(remaining, req.accessExpires || remaining)
+  const ticket = require('jsonwebtoken').sign(
+    { id: user.id, role: user.role, scope: req.scope, until },
+    process.env.JWT_SECRET,
+    { audience: 'chat-only', expiresIn: '30s' },
+  )
+  res.json({ ticket })
+})
+app.use('/api/auth', (req, res, next) => {
+  if (app.locals.beta && !['/me', '/logout'].includes(req.path))
+    return res
+      .status(403)
+      .json({ message: 'Use a private demo account during beta.' })
   next()
 })
 // Authentication APIs

@@ -11,10 +11,20 @@ export function Chat({ slug, client = '' }) {
     [error, fail] = useState('')
   useEffect(() => {
     let active = true
-    const socket = io(new URL(base, location.href).origin, {
-      withCredentials: true,
-      transports: ['websocket'],
-    })
+    const socket = io(
+      import.meta.env.VITE_SOCKET_ORIGIN || new URL(base, location.href).origin,
+      {
+        auth: async (done) => {
+          try {
+            done(await api('/socket-ticket', {}))
+          } catch {
+            done({})
+          }
+        },
+        withCredentials: true,
+        transports: ['websocket'],
+      },
+    )
     let timer
     socket.on('typing', (d) => {
       if (d.slug === slug && (!client || d.client === client)) {

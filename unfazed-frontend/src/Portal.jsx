@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Badge } from './components/Beta'
 import { api } from './api'
 import { path } from './pages/utils'
 import { Auth } from './pages/Auth'
@@ -6,7 +7,7 @@ import { Directory } from './pages/Directory'
 import { Plans } from './pages/Plans'
 import { Dashboard } from './pages/Dashboard'
 import './portal.css'
-export default function Portal() {
+export default function Portal({ beta }) {
   const [user, set] = useState(),
     [error, fail] = useState('')
   useEffect(() => {
@@ -20,7 +21,9 @@ export default function Portal() {
   return (
     <main className="portal">
       <nav>
-        <a href="/">🌿 Unfazed</a>
+        <a href="/">
+          🌿 Unfazed <Badge />
+        </a>
         <a href="/#search">Find a Therapist</a>
         {user ? (
           <>
@@ -47,9 +50,25 @@ export default function Portal() {
           {error} <button onClick={() => location.reload()}>Retry</button>
         </p>
       )}
-      <small>Student demo · Use fictional details only</small>
+      {!beta && <small>Student demo · Use fictional details only</small>}
       {['login', 'signup', 'register', 'verify'].includes(path) ? (
-        <Auth />
+        beta ? (
+          <section>
+            <h1>Explore the beta</h1>
+            <p>
+              Use Try therapist or Try client above. Each opens your own
+              fictional workspace. Switch roles to explore both sides of an
+              appointment.
+            </p>
+            <p>
+              No email, password or verification code is needed. Use Exit demo
+              to clear access on this device. In a hosted test, your invitation
+              reopens your own practice.
+            </p>
+          </section>
+        ) : (
+          <Auth />
+        )
       ) : user === undefined ? (
         'Loading…'
       ) : path === 'pricing' ? (

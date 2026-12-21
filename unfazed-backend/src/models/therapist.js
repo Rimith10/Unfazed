@@ -2,6 +2,7 @@ const mongoose = require('mongoose')
 
 const therapistSchema = new mongoose.Schema(
   {
+    space: { type: String, select: false, index: true },
     plan: String,
     role: { type: String, enum: ['client', 'therapist'], default: 'therapist' },
     name: {

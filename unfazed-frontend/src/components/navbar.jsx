@@ -1,3 +1,4 @@
+import { Badge } from './Beta'
 import { api } from '../api'
 import { useState, useEffect } from 'react'
 import { Leaf, Menu, X } from 'lucide-react'
@@ -39,6 +40,7 @@ function Navbar() {
           <span className="font-heading text-3xl font-bold text-forest">
             Unfazed
           </span>
+          <Badge />
         </a>
 
         <div className="hidden lg:flex items-center gap-9">

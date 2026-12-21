@@ -87,7 +87,8 @@ const visible =
   'name qualification bio specializations languages fee services slug'
 router.get('/profiles', async (req, res) => {
   const { slug, language, fee, when } = req.query
-  const filter = { ...published }
+  if (req.scope) await require('./beta').ensure(req.scope)
+  const filter = { ...published, ...(req.scope ? { space: req.scope } : {}) }
   if (when)
     check(
       ['Today', 'Tomorrow', 'Weekends', 'This Week'].includes(when),
@@ -178,9 +179,13 @@ function openings(p) {
     notices.notify(p, { client }, 'A slot opened · visit the practice to book')
   p.waiters = []
 }
-router.post('/waitlist', async ({ user, body }, res) => {
+router.post('/waitlist', async ({ user, body, scope }, res) => {
   check(user.role === 'client', 'Client only', 403)
-  const owner = await User.findOne({ ...published, slug: text(body.slug) })
+  const owner = await User.findOne({
+    ...published,
+    ...(scope ? { space: scope } : {}),
+    slug: text(body.slug),
+  })
   check(owner, 'Practice unavailable', 404)
   const p =
     (await Practice.findById(owner.id)) || new Practice({ _id: owner._id })
@@ -272,7 +277,11 @@ router.get('/desk', async ({ user }, res) => {
 router.post('/book', async (req, res) => {
   const { user, body: d } = req
   check(user.role === 'client', 'Client login required', 403)
-  const owner = await User.findOne({ ...published, slug: text(d.slug) })
+  const owner = await User.findOne({
+    ...published,
+    ...(req.scope ? { space: req.scope } : {}),
+    slug: text(d.slug),
+  })
   check(owner && owner.services.includes(d.service), 'Service unavailable', 404)
   const p = await Practice.findById(owner.id)
   check(
@@ -485,6 +494,7 @@ async function thread(req) {
   const d = req.method === 'GET' ? req.query : req.body
   const owner = await User.findOne({
     slug: text(d.slug),
+    ...(req.scope ? { space: req.scope } : {}),
     role: 'therapist',
     isActive: true,
   })

@@ -1,7 +1,7 @@
 import axios from 'axios'
-export const base =
-  import.meta.env.VITE_API_BASE_URL ||
-  (import.meta.env.PROD ? '/api' : 'http://localhost:5000/api')
+export const base = import.meta.env.PROD
+  ? '/api'
+  : import.meta.env.VITE_API_BASE_URL || '/api'
 const client = axios.create({
   baseURL: base,
   withCredentials: true,

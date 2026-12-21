@@ -13,6 +13,7 @@ import {
   useReducedMotion
 } from 'motion/react'
 
+import {Feedback} from './Beta'
 const welcomeMessage = {
   sender: 'bot',
   text: 'Hey there! 👋 I’m Aura, your Unfazed virtual assistant. How can I help you today?'
@@ -25,7 +26,7 @@ const suggestions = [
   'Join as a therapist'
 ]
 
-function AIAssistant() {
+function AIAssistant({feedback}) {
 
   const [open, setOpen] = useState(false)
   const [input, setInput] = useState('')
@@ -242,7 +243,7 @@ function AIAssistant() {
   }
 
   return (
-    <div className="fixed bottom-5 right-5 z-[60]">
+    <div className="beta-dock">
 
       <AnimatePresence>
 
@@ -521,6 +522,7 @@ function AIAssistant() {
 
       </AnimatePresence>
 
+      {feedback&&!open&&<Feedback/>}
       {/* Floating Assistant Button */}
 
       <motion.button

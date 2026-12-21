@@ -1,0 +1,222 @@
+.beta-tag {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #bed5c4;
+  border-radius: 99px;
+  background: #e4f1e7;
+  color: #285243;
+  font:
+    700 10px/1.4 'Plus Jakarta Sans',
+    sans-serif;
+  letter-spacing: 0.12em;
+  padding: 3px 8px;
+  vertical-align: middle;
+  text-decoration: none;
+}
+.beta-intro {
+  background: #e6efe4;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: center;
+  padding: 14px clamp(16px, 5vw, 72px);
+  color: #203d30;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.beta-intro > div:first-child {
+  flex: 1 1 370px;
+  max-width: 810px;
+}
+.beta-intro strong,
+.feedback-trigger,
+.beta-actions,
+.beta-dock,
+.feedback header {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.beta-intro strong {
+  font-size: 14px;
+}
+.beta-actions {
+  flex-wrap: wrap;
+}
+.beta-actions button,
+.feedback-trigger,
+.feedback .send-feedback {
+  font:
+    600 14px 'Plus Jakarta Sans',
+    sans-serif;
+  border-radius: 50px;
+  background: #203d30;
+  color: white;
+  padding: 12px 18px;
+}
+.beta-actions button:last-child,
+.feedback-trigger {
+  color: #203d30;
+  background: #fffdf7;
+  border: 1px solid #9ab5a7;
+}
+.beta-actions button:hover,
+.feedback-trigger:hover,
+.feedback .send-feedback:hover {
+  background: #386658;
+  color: white;
+}
+.beta-dock {
+  position: fixed;
+  z-index: 60;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  gap: 10px;
+}
+.feedback-trigger {
+  box-shadow: 0 5px 20px #203d3020;
+  white-space: nowrap;
+}
+.feedback {
+  margin: auto;
+  padding: clamp(18px, 4vw, 30px);
+  border: 0;
+  max-width: min(460px, 94vw);
+  width: 100%;
+  max-height: 92dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 26px;
+  background: #f8f9f5;
+  color: #203d30;
+  box-shadow: 0 20px 80px #203d3033;
+  font-size: 14px;
+}
+.feedback::backdrop {
+  background: #102e2399;
+  backdrop-filter: blur(4px);
+}
+body:has(.feedback[open]) {
+  overflow: hidden;
+}
+.feedback header {
+  justify-content: space-between;
+}
+.feedback header button {
+  padding: 10px;
+  border-radius: 100%;
+  background: #e4efe6;
+}
+.feedback h2 {
+  font-size: clamp(23px, 5vw, 32px);
+  margin: 8px 0;
+}
+.feedback p,
+.feedback small {
+  display: block;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.feedback small {
+  margin: 6px 0;
+  color: #386658;
+}
+.feedback form > label,
+.feedback fieldset {
+  display: block;
+  margin: 14px 0;
+  font-weight: 600;
+  min-width: 0;
+}
+.feedback :is(input:not([type='radio']), textarea, select) {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  padding: 10px 12px;
+  font-size: 16px;
+  font-weight: 400;
+  border: 1px solid #829f8d;
+  border-radius: 12px;
+  background: white;
+}
+.feedback-rating {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.feedback-rating label {
+  position: relative;
+  flex: 1;
+  cursor: pointer;
+}
+.feedback-rating input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.feedback-rating span {
+  display: block;
+  text-align: center;
+  border-radius: 12px;
+  padding: 10px;
+  background: white;
+  border: 1px solid #829f8d;
+}
+.feedback-rating input:checked + span {
+  background: #386658;
+  color: white;
+}
+.feedback-rating input:focus-visible + span,
+:is(.beta-intro, .feedback, .beta-dock) :focus-visible {
+  outline: 3px solid #93603c;
+  outline-offset: 3px;
+}
+.feedback .send-feedback {
+  width: 100%;
+  margin-top: 10px;
+  min-height: 46px;
+}
+.feedback [role='alert'] {
+  color: #8d2c21;
+}
+@media (max-width: 420px) {
+  .beta-dock {
+    right: 10px;
+    gap: 6px;
+  }
+  .feedback-trigger {
+    padding: 12px 10px;
+    font-size: 12px;
+  }
+  .beta-dock > button:last-child {
+    padding: 5px 10px 5px 5px;
+    gap: 6px;
+  }
+  .beta-dock > button:last-child > svg {
+    display: none;
+  }
+  .beta-actions button {
+    font-size: 13px;
+    padding: 11px 15px;
+  }
+}
+@media (max-width: 345px) {
+  .feedback-trigger svg {
+    display: none;
+  }
+  .beta-dock > button:last-child > div {
+    height: 40px;
+    width: 40px;
+  }
+  .beta-dock > button:last-child img {
+    height: 40px;
+    width: 40px;
+  }
+}
+html {
+  scroll-padding-bottom: 100px;
+}

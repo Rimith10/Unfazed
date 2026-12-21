@@ -1,0 +1,38 @@
+[
+  {
+    "name": "Dr. Mira Sen",
+    "fee": 800,
+    "languages": [
+      "English",
+      "Hindi"
+    ],
+    "focus": "Life transitions"
+  },
+  {
+    "name": "Nila Das",
+    "fee": 450,
+    "languages": [
+      "English",
+      "Tamil"
+    ],
+    "focus": "Study routines"
+  },
+  {
+    "name": "Rohan Rai",
+    "fee": 1250,
+    "languages": [
+      "English",
+      "Kannada"
+    ],
+    "focus": "Work routines"
+  },
+  {
+    "name": "Tara Iyer",
+    "fee": 2100,
+    "languages": [
+      "Telugu",
+      "Hindi"
+    ],
+    "focus": "Everyday wellbeing"
+  }
+]
