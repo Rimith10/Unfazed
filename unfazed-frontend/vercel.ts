@@ -6,6 +6,10 @@ export const config = {
   framework: 'vite',
   buildCommand: 'npm run build',
   outputDirectory: 'dist',
+}
+
+// Keep import-time metadata static. Add complete origin-dependent rules at build time.
+Object.assign(config, {
   rewrites: [
     { source: '/api/:path*', destination: upstream + '/api/:path*' },
     { source: '/:slug([a-zA-Z0-9-]+)', destination: '/index.html' },
@@ -32,4 +36,4 @@ export const config = {
       headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
     },
   ],
-}
+})
