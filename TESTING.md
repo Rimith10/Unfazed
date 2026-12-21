@@ -40,3 +40,11 @@ The browser test imports the Vercel configuration using a synthetic Render hostn
 8. Sign out and revisit the dashboard. Confirm protected records no longer render. Compare permission tests, error scenarios and limitations with COMPLETION.md.
 
 Automated WCAG A/AA rule scans cover selected rendered states. They cannot certify all accessibility requirements. Check keyboard-only operation, screen readers, zoom and real phones separately before public release.
+
+## Additional beta acceptance checks
+
+- On the home page, try keyboard selection, Escape, outside click, focus indication and a mobile touch picker. Browsers supporting customizable select use the themed top-layer menu. Others use the platform picker. Test physical devices and screen readers separately.
+- Choose Explore as a Client. Select a practice other than Mira Sen. Submit underage, blank and whitespace input. Confirm red borders, messages and retained values. Choose direct discussion, skip history and city, read Privacy Policy in a new tab and explicitly consent. Returning clients skip intake.
+- Use two windows to compete for a slot. Check that only one succeeds. Reopen availability and compare the dashboards after the 20-second refresh. Cancel a hold, verify the time reopens, then rebook. Preview the simulated decline, retry and download the PDF twice. Check appointment, fee, receipt ID and test marking.
+- In private review only, try a wrong password, then delete a fictional account with the correct password. Check the other session loses access and upcoming appointments are cancelled. Repeat for both roles. In beta verify deletion is unavailable.
+- The backend journey covers same-day IST cutoff, closed days, racing requests, expired holds, late settlement, release authorization, receipt ownership, signed fixture replay, cross-session invalidation and both roles. The decline preview is client-side. Actual provider failures and hosted network behavior require independent verification.

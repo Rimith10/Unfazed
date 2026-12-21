@@ -7,6 +7,14 @@ Branch **final-audit**. [Beta setup and remaining checks](BETA.md) · [Testing](
 - Passed beta API and offline deployment configuration tests, ESLint and the mobile split-host HTTPS/WSS browser test with security headers. The browser test built into a temporary directory. Production-only backend dependencies installed and modules loaded in an isolated directory.
 - Pending approval and platform access for actual provisioning, deployment, hosted cookie and routing verification, Atlas permissions and physical-device testing. No push or deployment. Existing local environment files and live database untouched.
 
+## Beta usability and security follow-up
+
+- Added shared Serenity selection controls, themed checkboxes and Cosmos. Client demo begins with discovery. The dashboard groups appointments, messages, receipts and account controls. Seeded beta sessions are labelled.
+- Booking now refreshes every 20 seconds on visible profiles and dashboards. IST availability is checked again for checkout and settlement. Practice version conflicts protect concurrent writes. Late captures enter review. First visits require adult age, concern or direct discussion, and explicit intake-v2 consent. History, city and extra answers are optional.
+- Added reservation release, PDF booking details, a simulated decline preview and password-confirmed account removal in the private sandbox. See [BETA.md](BETA.md) for retention and environment boundaries.
+- Passed backend test, mongo-test and test:beta, frontend lint, build, browser and browser:beta. Tests included isolated MongoDB, a signed payment fixture, mobile Chrome emulation, selected axe scans, two-browser chat, simulated HTTPS routing and secure WebSockets. The OTP recovery test deliberately produces a delivery error.
+- Pending physical phone and screen reader checks, external provider credentials and genuine Razorpay test checkout, Gmail delivery and approved hosting verification. Unsupported browsers retain their platform picker. The public beta remains invitation-only and simulated. Nothing was deployed.
+
 ## Previous local academic audit
 
 The integrated branch is final-audit. See [completion evidence](COMPLETION.md), [installation](INSTALL.md) and [test guide](TESTING.md).

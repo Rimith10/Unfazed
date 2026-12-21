@@ -23,7 +23,7 @@ Deployment preparation now targets Vercel for the UI, Render for API and WebSock
 | Search | Optional language, availability and fee filters. API exercised no filters, English alone, combinations, ₹499/500/1,000/2,000/2,100 and empty matches. Browser checked reset, outage and retry. |
 | Repeatable seed | Test database guard and unique fictional profiles, clients and sessions. Repeated seed invocation passed. Generated credentials are inaccessible. |
 | 2. Availability | Weekly template, daily exceptions, blocked starts, buffers and 30/45/60/90-minute choices. API exercised hours, invalid ranges and block. Exception parser and duration choices reviewed. |
-| Calendar and time zones | Six-week selectable date grid with browser-local times, IST recurrence and UTC timestamps. Midnight boundary assertions passed. Browser booking passed. |
+| Calendar and time zones | Six-week selectable date grid with IST display, IST recurrence and UTC timestamps. Midnight boundary assertions passed. Browser booking passed. |
 | Concurrent booking and confirmation | Versioned practice writes. Two concurrent attempts yielded one reservation and one conflict. Reservation removes the slot immediately. Checkout or redemption confirms it. An unpaid hold expires within 15 minutes or at start. Expiry and rebooking tested. |
 | Waitlist stretch | Join when full. Saving available hours or cancelling a booking queues an opening notice. API tested reopening. No background delivery when only time passes. |
 | 3. CRM | Searchable sortable table, archive/reactivation, tags, selected client URL, visit and payment histories, invoices and notes. Chrome opened the individual record and API tested updates. |

@@ -2,6 +2,21 @@
 
 **Local preparation only. No public URL has been created.** The reviewed branch is final-audit. Obtain the owner's approval before pushing, connecting a repository, provisioning services, deploying or sending invitations. The instructions below separate local use from those future actions.
 
+## Pick the testing environment
+
+Use fictional details only. From the repository root run the build once, then start one of the following servers. Stop with Ctrl+C before switching. Both serve the UI, API and chat together.
+
+    npm.cmd run build --prefix unfazed-frontend
+
+| Purpose | Command | Address |
+| --- | --- | --- |
+| Private registration and account testing | npm.cmd run review --prefix unfazed-backend | http://127.0.0.1:5274/register |
+| Local preview of beta roles | npm.cmd run beta --prefix unfazed-backend | http://127.0.0.1:5280 |
+
+Private review uses a disposable MongoDB, mock inbox and payment simulator. Register your own fictional accounts with separate browser profiles, verify each displayed local code and log in at /login. Profile and account settings on /dashboard allow password-confirmed deletion. This disables the identity and removes identifying account fields, intake and conversations. Future appointments and holds are cancelled. Linked session IDs, billing records and inactive account placeholders remain until the temporary database shuts down. Multi-practice cleanup is sequential and intended only for isolated testing. Downloads, screenshots and backups are outside its reach.
+
+Beta never offers registration, OTP delivery or account deletion. Exit demo clears local access. For a fresh local practice use a separate browser profile. Hosted practice data persists for the invitation. Neither mode sends provider payments. See [INSTALL.md](INSTALL.md) for separate provider prerequisites.
+
 ## Local beta on Windows
 
 From the Unfazed root, with Node 24 and both projects' dependencies installed, run these PowerShell commands.
@@ -11,7 +26,7 @@ From the Unfazed root, with Node 24 and both projects' dependencies installed, r
 
 Open [the local beta](http://127.0.0.1:5280). It binds to loopback only. Use this exact address. Ctrl+C stops the server. The build command refreshes the local dist folder. If a different bundled demo is running, finish that session first. No Atlas, Gmail, payment or deployment credentials are needed. See [INSTALL.md](INSTALL.md) for a fresh checkout.
 
-- **Try therapist** opens Dr. Mira Sen's practice. **Try client** opens the linked fictional client. The other three directory entries support first-visit testing. Only Dr. Sen has a switchable therapist login.
+- **Explore as a Therapist** opens Dr. Mira Sen's practice. **Explore as a Client** opens therapist discovery as the linked fictional client. Choose Dr. Mira Sen for the returning-client journey. The dashboard keeps her sample appointment and practice chat. The other three directory entries support first-visit testing. Only Dr. Sen has a switchable therapist login.
 - **Exit demo** clears this browser's workspace and login cookies. Local practice data is temporary. A new browser profile gets a different local workspace. In the hosted beta the same invitation recovers the same Atlas workspace, even in a second browser. Separate browser profiles are needed for simultaneous therapist and client sessions.
 - Registration and real OTP delivery are disabled on both beta servers. Test the standard registration flow with the separate local review command in the README. No actual payment is taken. WhatsApp is a queue stub.
 - **Give Feedback** opens beside Cosmos. The form accepts an optional nickname, one of three categories, a rating of 1–5 and a description of 5–2,000 characters. URLs lose their query strings and fragments. Profile slugs become /profile. The API limits submissions to six attempts per workspace every 15 minutes. Avoid all personal, medical and financial data. Basic filters cannot catch every sensitive detail.

@@ -46,3 +46,11 @@ The regular backend start and dev commands read the preserved backend environmen
 | VITE_API_BASE_URL | Public API address only. Local Vite defaults to http://localhost:5000/api. Same-origin builds default to /api. |
 
 The Render Blueprint is for the restricted beta API. Vercel serves its frontend and proxies /api. See [BETA.md](BETA.md) for the dedicated Atlas databases and approved deployment steps. The provider settings above apply only to the separate regular server. A provider checkout still needs approved test credentials, test capture enabled and an HTTPS webhook endpoint. Use HTTPS, secure cookies, the same site for API and UI, and WebSocket support in any future hosted setup. No publication is required for these local checks.
+
+## Optional Razorpay test account
+
+Only for a separately approved, isolated provider test environment. The two bundled local servers simulate checkout. The hosted beta explicitly blocks provider callbacks. Leave existing local credentials untouched.
+
+1. In the [Razorpay Dashboard](https://razorpay.com/docs/payments/dashboard/account-settings/api-keys/) select Test Mode and generate a test key pair under Account & Settings → API Keys. Supply the test ID and secret to the regular test backend only using the server settings above.
+2. Configure automatic capture in test mode. Under [Webhooks](https://razorpay.com/docs/webhooks/setup-edit-payments/) add the approved HTTPS API origin followed by /api/webhook. Subscribe to payment.captured and set a separate random secret matching RAZORPAY_WEBHOOK_SECRET. Local loopback is insufficient for provider delivery.
+3. Use only Razorpay test instruments in the hosted checkout. Confirm that a capture updates the dashboard once, a failed attempt leaves the reservation unpaid and a late capture goes to review. No refund automation is provided. Never use a live key or expose a private review server.
