@@ -27,6 +27,7 @@ const Client = {
   city: String,
   concern: String,
   history: String,
+  consent: Boolean,
   consentAt: Date,
   consentVersion: String,
   tags: String,
@@ -292,27 +293,27 @@ router.post('/book', async (req, res) => {
   let record = p.clients.find((c) => c.client === user.id)
   if (!record || !activeClient(p, record)) await capacity(p)
   if (!record) {
-    check(
-      d.consent === 'on' &&
-        ['number', 'string'].includes(typeof d.age) &&
-        Number.isInteger(+d.age) &&
-        +d.age >= 18 &&
-        +d.age <= 120,
-      'Complete intake and consent',
-    )
+    const invalid = (field,message) => res.status(400).json({field,message})
+    if (!['number','string'].includes(typeof d.age) || !/^\d{2,3}$/.test(String(d.age)) || +d.age < 18 || +d.age > 120)
+      return invalid('age','Enter a whole age from 18 to 120.')
+    if (d.discuss !== 'on' && (typeof d.concern !== 'string' || !d.concern.trim()))
+      return invalid('concern','Describe a fictional concern or choose to discuss it directly.')
+    if (d.consent !== 'on') return invalid('consent','Please read the policy and confirm consent.')
+    const optional = (s,max) => s == null || (typeof s === 'string' && !s.trim()) ? '' : text(s,max)
     p.clients.push({
+      consent:true,
       answers: p.questions.map((label, i) => ({
         label,
-        value: text(d['answer' + i], 500),
+        value: optional(d['answer' + i], 500),
       })),
       client: user.id,
       name: user.name,
       age: +d.age,
-      city: text(d.city),
-      concern: text(d.concern, 1500),
-      history: text(d.history, 1500),
+      city: optional(d.city),
+      concern: d.discuss === 'on' ? 'Discuss directly with therapist' : text(d.concern, 1500),
+      history: optional(d.history, 1500),
       consentAt: new Date(),
-      consentVersion: 'demo-v1',
+      consentVersion: 'intake-v2',
       tags: '',
       status: 'active',
     })
@@ -391,6 +392,7 @@ router.post('/checkout', async (req, res) => {
     'Unavailable appointment',
     403,
   )
+  check(await billing.available(p,s), 'Availability changed. Choose another appointment.',409)
   const units = +d.units
   if (d.credit) {
     const credit = p.payments.id(text(d.credit))
@@ -440,6 +442,16 @@ router.post('/checkout', async (req, res) => {
     currency: billing.config.currency,
   })
 })
+router.post('/release', async ({user, body},res)=>{
+  const p = await Practice.findOne({'sessions._id':text(body.id)})
+  const s = p?.sessions.id(body.id)
+  check(user.role==='client' && s?.client===user.id && s.status==='reserved' && !s.payment,'Reservation unavailable',403)
+  s.status='cancelled'
+  for(const pay of p.payments) if(pay.session===s.id && pay.status==='pending') pay.status='cancelled'
+  openings(p)
+  await p.save()
+  res.json({})
+})
 router.get('/invoice/:id', async ({ user, params }, res) => {
   const p = await Practice.findOne({ 'payments._id': params.id })
   const pay = p?.payments.id(params.id)
@@ -455,7 +467,8 @@ router.get('/invoice/:id', async ({ user, params }, res) => {
     : await billing.invoice(
         pay,
         (await User.findById(p.id)).name,
-        (await User.findById(pay.client)).name,
+        p.sessions.id(pay.session)?.name || "Former client",
+        p.sessions.id(pay.session),
       )
   res
     .set(

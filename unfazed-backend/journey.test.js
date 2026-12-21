@@ -142,6 +142,12 @@ test('Unfazed journey', async (t) => {
     .post('/api/book')
     .send({ ...booking, consent: '' })
     .expect(400)
+  for (const invalid of [{age:17},{age:121},{concern:'  '},{time:Date.now()-60000},{service:'Unavailable'}]){
+    const r=await c.post('/api/book').send({...booking,...invalid})
+    assert([400,409,404].includes(r.status))
+  }
+  delete booking.history
+  delete booking.city
   const book = () => c.post('/api/book').send(booking)
   assert.deepEqual(
     (await Promise.all([book(), book()])).map((r) => r.status).sort(),

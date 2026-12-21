@@ -50,6 +50,13 @@ async function order(amount, demo) {
   if (!r.ok || !data.id) throw Error('Order failed')
   return data.id
 }
+async function available(p,s) {
+  const owner = await require('../models/therapist').findById(p.id)
+  return owner?.isActive && owner.isEmailVerified && owner.isProfileComplete &&
+    owner.services.includes(s.service) && owner.fee === s.fee &&
+    p.hours?.duration === s.duration && !require('../schedule').expired(s) &&
+    require('../schedule').slots({hours:p.hours,sessions:p.sessions.filter(x=>x.id!==s.id)}).includes(s.time)
+}
 async function settle(p, pay, id) {
   if (pay.status !== 'pending') return
   const s = p.sessions.id(pay.session)
@@ -57,7 +64,7 @@ async function settle(p, pay, id) {
   pay.paidAt = new Date()
   if (
     !s ||
-    require('../schedule').expired(s) ||
+    !(await available(p,s)) ||
     s.status === 'cancelled' ||
     s.payment
   ) {
@@ -69,7 +76,7 @@ async function settle(p, pay, id) {
   pay.expiry = new Date(Date.now() + config.validDays * 86400000)
   confirm(p, s, pay.order)
   const owner = await require('../models/therapist').findById(p.id)
-  pay.invoicePDF = (await invoice(pay, owner.name, s.name)).toString('base64')
+  pay.invoicePDF = (await invoice(pay, owner.name, s.name, s)).toString('base64')
   require('./notifications').notify(
     p,
     s,
@@ -113,14 +120,18 @@ function webhook(Practice) {
       e.currency !== config.currency
     )
       return res.sendStatus(400)
-    if (pay.status === 'pending') {
+    if (pay.status === 'cancelled') {
+      pay.status='review'
+      pay.transaction=e.id
+      await p.save()
+    } else if (pay.status === 'pending') {
       await settle(p, pay, e.id)
       await p.save()
     }
     res.sendStatus(204)
   }
 }
-function invoice(pay, owner, client) {
+function invoice(pay, owner, client, session) {
   const pdf = new PDF({ margin: 56 })
   const result = new Promise((resolve, reject) => {
     const chunks = []
@@ -135,11 +146,18 @@ function invoice(pay, owner, client) {
   pdf
     .moveDown()
     .fontSize(12)
-    .text('Training sample only - no real payment or tax credit')
+    .text('Test payment - no real money was charged. No tax credit.')
   for (const line of [
-    'Invoice ' + pay.id,
-    pay.paidAt.toISOString(),
-    owner + '  /  ' + client,
+    'Receipt ' + pay.id,
+    'Booking ' + pay.session,
+    'Therapist: ' + owner,
+    'Client: ' + client,
+    ...(session ? [
+      new Date(session.time).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST',
+      session.service+' / '+session.duration+' min'
+    ] : []),
+    'Status: '+pay.status+' / '+pay.paidAt.toISOString(),
+    'Generated '+new Date().toISOString(),
     'Transaction ' + pay.transaction,
     pay.units + ' sessions x INR ' + pay.rate,
     'GST ' + config.taxPercent + '% (demo)',
@@ -149,4 +167,4 @@ function invoice(pay, owner, client) {
   pdf.end()
   return result
 }
-module.exports = { Payment, order, settle, webhook, invoice, config, confirm }
+module.exports = { available, Payment, order, settle, webhook, invoice, config, confirm }

@@ -1,5 +1,5 @@
 import { Choice } from '../Choice'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { local, clock, reload } from './utils'
 import { Form } from './Form'
@@ -69,7 +69,7 @@ export function Hours({ p }) {
           }}
         >
           <label>
-            Open slots · local time
+            Open slots · IST
             <Choice name="time">
               {p.times.map((t) => (
                 <option key={t} value={t}>
@@ -84,8 +84,14 @@ export function Hours({ p }) {
   )
 }
 export function Booking({ p, user }) {
-  const days = Object.groupBy(p.times, (t) => new Date(t).toDateString())
-  const [day, choose] = useState(Object.keys(days)[0])
+  const days = Object.groupBy(p.times, (t) => new Date(t).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium'}))
+  const [selected, choose] = useState()
+  const day = days[selected] ? selected : Object.keys(days)[0]
+  const [discuss,toggle]=useState(false)
+  const [returning,known]=useState(false)
+  useEffect(()=>{
+    if(user?.role==='client') api('/desk').then(rows=>known(rows.some(row=>row.slug===p.slug && row.sessions.length))).catch(()=>known(false))
+  },[user,p.slug])
   if (!day)
     return (
       <>
@@ -107,7 +113,7 @@ export function Booking({ p, user }) {
     <>
       <h2>
         {p.duration} minutes ·{' '}
-        {Intl.DateTimeFormat().resolvedOptions().timeZone}
+        IST
       </h2>
       <div className="calendar" role="group" aria-label="Open dates">
         {Object.keys(days).map((d) => (
@@ -130,7 +136,7 @@ export function Booking({ p, user }) {
           </p>
           <label>
             Time
-            <Choice key={day} name="time">
+            <Choice required key={day} name="time">
               {days[day].map((t) => (
                 <option key={t} value={t}>
                   {local(t)}
@@ -138,39 +144,43 @@ export function Booking({ p, user }) {
               ))}
             </Choice>
           </label>
-          <details open>
+          {!returning && <details open>
             <summary>First visit intake · required for new clients</summary>
-            <small>Returning clients can skip this section.</small>
+            <small>Use fictional details only. Booking as {user.name}.</small>
             <label>
               Age
-              <input name="age" type="number" min="18" max="120" />
+              <input required name="age" type="number" min="18" max="120" />
             </label>
             <label>
-              City
-              <input name="city" />
+              City (optional)
+              <input maxLength={100} name="city" />
             </label>
             <label>
               Presenting concern
-              <textarea name="concern" />
+              <textarea name="concern" maxLength={1500} required={!discuss} disabled={discuss}
+                onInput={e=>e.target.setCustomValidity(e.target.value.trim() ? '' : 'Enter a concern or choose to discuss directly.')}/>
             </label>
             <label>
-              History
-              <textarea name="history" />
+              <input type="checkbox" name="discuss" onChange={e=>toggle(e.target.checked)}/> I prefer to discuss this directly with my therapist
+            </label>
+            <label>
+              History (optional)
+              <textarea maxLength={1500} name="history" />
             </label>
             {p.questions.map((q, i) => (
               <label key={i}>
-                {q}
+                {q} (optional)
                 <input name={'answer' + i} maxLength={500} />
               </label>
             ))}
             <label>
-              <input type="checkbox" name="consent" />I consent to sharing this
-              fictional intake with this practice for the demo (v1).
+              <input required type="checkbox" name="consent" /> I consent to processing my information for scheduling and therapy services and sharing relevant details with my selected therapist under the Privacy Policy.
             </label>
-          </details>
+            <a href="/#privacy" target="_blank" rel="noopener noreferrer">Privacy Policy (opens in a new tab)</a>
+          </details>}
           <label>
             Service
-            <Choice name="service">
+            <Choice required name="service">
               {p.services.map((s) => (
                 <option key={s}>{s}</option>
               ))}

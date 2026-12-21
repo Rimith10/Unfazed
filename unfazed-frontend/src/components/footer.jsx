@@ -89,7 +89,7 @@ function Footer() {
             </h3>
 
             <div className="flex flex-col gap-4 text-sm text-white/70">
-              <details><summary>Privacy</summary>Use fictional data only. Your practice sees your intake and messages. Clients see shared notes only.</details>
+              <details id="privacy" open={location.hash==='#privacy'}><summary>Privacy Policy</summary>Intake v2. We process relevant details for scheduling and therapy services and share intake with the selected therapist. We remain responsible for protecting this information. Use fictional data only. Your practice sees your intake and messages. Clients see shared notes only.</details>
               <details><summary>Demo terms</summary>This student project does not provide clinical care. All payments are simulated or in test mode.</details>
               <details><summary>Cookies</summary>HTTP-only cookies keep your login and pending email verification connected to this browser. Log out to clear them.</details>
             </div>
