@@ -1,3 +1,4 @@
+import { Choice } from '../Choice'
 import { api } from '../api'
 import { local, reload } from './utils'
 import { Form } from './Form'
@@ -32,17 +33,17 @@ export function Checkout({ s, p }) {
     >
       <label>
         Advance payment · packages valid {p.validDays} days
-        <select name="units">
+        <Choice name="units">
           {(pending ? [pending.units] : p.sizes).map((n) => (
             <option value={n} key={n}>
               {n} × ₹{s.fee} = ₹{s.fee * n}
             </option>
           ))}
-        </select>
+        </Choice>
       </label>
       <label>
         Or redeem an existing package
-        <select name="credit">
+        <Choice name="credit">
           <option value="">New payment</option>
           {p.payments
             .filter(
@@ -54,7 +55,7 @@ export function Checkout({ s, p }) {
                 {x.left} left · {local(x.expiry)}
               </option>
             ))}
-        </select>
+        </Choice>
       </label>
     </Form>
   )

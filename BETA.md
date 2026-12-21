@@ -14,7 +14,7 @@ Open [the local beta](http://127.0.0.1:5280). It binds to loopback only. Use thi
 - **Try therapist** opens Dr. Mira Sen's practice. **Try client** opens the linked fictional client. The other three directory entries support first-visit testing. Only Dr. Sen has a switchable therapist login.
 - **Exit demo** clears this browser's workspace and login cookies. Local practice data is temporary. A new browser profile gets a different local workspace. In the hosted beta the same invitation recovers the same Atlas workspace, even in a second browser. Separate browser profiles are needed for simultaneous therapist and client sessions.
 - Registration and real OTP delivery are disabled on both beta servers. Test the standard registration flow with the separate local review command in the README. No actual payment is taken. WhatsApp is a queue stub.
-- **Give Feedback** opens beside Aura. The form accepts an optional nickname, one of three categories, a rating of 1–5 and a description of 5–2,000 characters. URLs lose their query strings and fragments. Profile slugs become /profile. The API limits submissions to six attempts per workspace every 15 minutes. Avoid all personal, medical and financial data. Basic filters cannot catch every sensitive detail.
+- **Give Feedback** opens beside Cosmos. The form accepts an optional nickname, one of three categories, a rating of 1–5 and a description of 5–2,000 characters. URLs lose their query strings and fragments. Profile slugs become /profile. The API limits submissions to six attempts per workspace every 15 minutes. Avoid all personal, medical and financial data. Basic filters cannot catch every sensitive detail.
 
 ### Owner-only feedback
 

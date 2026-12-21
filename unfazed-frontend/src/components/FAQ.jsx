@@ -29,7 +29,7 @@ function FAQ() {
     },
     {
       question: 'What can the AI assistant help me with?',
-      answer: 'Aura is a scripted demo that helps with platform navigation, booking queries and support requests. It will not provide diagnosis or treatment.'
+      answer: 'Cosmos is a scripted demo that helps with platform navigation, booking queries and support requests. It will not provide diagnosis or treatment.'
     }
   ]
 

@@ -1,3 +1,4 @@
+import { Choice } from '../Choice'
 import { useState } from 'react'
 import { api } from '../api'
 import { local, clock, reload } from './utils'
@@ -32,11 +33,11 @@ export function Hours({ p }) {
           ))}
           <label>
             Minutes
-            <select name="duration" defaultValue={h.duration || 45}>
+            <Choice name="duration" defaultValue={h.duration || 45}>
               {[30, 45, 60, 90].map((n) => (
                 <option key={n}>{n}</option>
               ))}
-            </select>
+            </Choice>
           </label>
           <label>
             Buffer minutes
@@ -69,13 +70,13 @@ export function Hours({ p }) {
         >
           <label>
             Open slots · local time
-            <select name="time">
+            <Choice name="time">
               {p.times.map((t) => (
                 <option key={t} value={t}>
                   {local(t)}
                 </option>
               ))}
-            </select>
+            </Choice>
           </label>
         </Form>
       )}
@@ -129,13 +130,13 @@ export function Booking({ p, user }) {
           </p>
           <label>
             Time
-            <select key={day} name="time">
+            <Choice key={day} name="time">
               {days[day].map((t) => (
                 <option key={t} value={t}>
                   {local(t)}
                 </option>
               ))}
-            </select>
+            </Choice>
           </label>
           <details open>
             <summary>First visit intake · required for new clients</summary>
@@ -169,11 +170,11 @@ export function Booking({ p, user }) {
           </details>
           <label>
             Service
-            <select name="service">
+            <Choice name="service">
               {p.services.map((s) => (
                 <option key={s}>{s}</option>
               ))}
-            </select>
+            </Choice>
           </label>
         </Form>
       ) : (

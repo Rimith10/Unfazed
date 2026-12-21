@@ -115,7 +115,7 @@ try {
       'Overflow on ' + new URL(page.url()).pathname,
     )
     const a = await button(page, 'Give Feedback').boundingBox(),
-      b = await button(page, 'Ask Aura').boundingBox()
+      b = await button(page, 'Ask Cosmos').boundingBox()
     assert(a.x >= 0 && a.x + a.width <= b.x)
   }
   async function axe(page) {
@@ -146,7 +146,7 @@ try {
   await button(p, 'Send feedback').click()
   await button(p, 'Done').click()
   assert.equal(await backend.app.locals.feedback.countDocuments(), 1)
-  await button(p, 'Ask Aura').click()
+  await button(p, 'Ask Cosmos').click()
   await button(p, 'Close assistant').click()
   await button(p, 'Toggle navigation').click()
   await p.keyboard.press('Escape')

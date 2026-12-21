@@ -57,7 +57,7 @@ try {
   for (const width of [1366, 375, 320]) {
     await page.setViewportSize({ width, height: 820 })
     await open('')
-    await button('Ask Aura').click()
+    await button('Ask Cosmos').click()
     if (width === 375) {
       await accessibility(page)
       await page.getByLabel('Your message').fill('hello')
@@ -113,7 +113,7 @@ try {
     if (width === 375) await accessibility(page)
     await page.getByText('Reset filters').click()
     await page.getByText('Dev Kumar').waitFor()
-    console.log('Directory and Aura', width)
+    console.log('Directory and Cosmos', width)
   }
   await open('search?language=English&fee=4')
   await page.getByText(/No matching profiles/).waitFor()

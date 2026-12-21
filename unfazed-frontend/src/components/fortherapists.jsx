@@ -1,3 +1,4 @@
+import { Choice } from '../Choice'
 import { useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import {
@@ -141,7 +142,7 @@ function ForTherapists() {
               Revenue
             </h4>
 
-            <select
+            <Choice
               aria-label="Revenue period"
               value={period}
               onChange={(e) => setPeriod(e.target.value)}
@@ -149,7 +150,7 @@ function ForTherapists() {
             >
               <option>Monthly</option>
               <option>Weekly</option>
-            </select>
+            </Choice>
 
           </div>
 

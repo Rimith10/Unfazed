@@ -1,3 +1,4 @@
+import { Choice } from '../Choice'
 import { useRef, useState } from 'react'
 import { MessageSquarePlus, X, Leaf, CheckCircle2 } from 'lucide-react'
 import { api } from '../api'
@@ -231,12 +232,12 @@ export function Feedback() {
             </fieldset>
             <label>
               Feedback type
-              <select name="category" required defaultValue="">
+              <Choice name="category" required defaultValue="">
                 <option value="">Choose a category</option>
                 <option>Bug report</option>
                 <option>Feature suggestion</option>
                 <option>Design feedback</option>
-              </select>
+              </Choice>
             </label>
             <label>
               Description

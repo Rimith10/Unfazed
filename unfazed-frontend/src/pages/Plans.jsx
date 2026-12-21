@@ -1,3 +1,4 @@
+import { Choice } from '../Choice'
 import { useState, useEffect } from 'react'
 import { api } from '../api'
 import { Form } from './Form'
@@ -34,11 +35,11 @@ export function Plans({ user }) {
         >
           <label>
             Simulated subscription
-            <select name="plan" defaultValue={user.profile.plan}>
+            <Choice name="plan" defaultValue={user.profile.plan}>
               {plans.map((p) => (
                 <option key={p.name}>{p.name}</option>
               ))}
-            </select>
+            </Choice>
           </label>
         </Form>
       )}

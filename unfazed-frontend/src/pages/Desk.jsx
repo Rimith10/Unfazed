@@ -1,3 +1,4 @@
+import { Choice } from '../Choice'
 import { useState, useEffect } from 'react'
 import { api, base } from '../api'
 import { local, reload } from './utils'
@@ -101,12 +102,12 @@ export function Desk({ user }) {
                     >
                       <label>
                         Outcome
-                        <select name="status" required defaultValue="">
+                        <Choice name="status" required defaultValue="">
                           <option value="">Choose outcome</option>
                           <option>completed</option>
                           <option>no-show</option>
                           <option>cancelled</option>
-                        </select>
+                        </Choice>
                       </label>
                     </Form>
                   )}

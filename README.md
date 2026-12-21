@@ -41,7 +41,7 @@ Neither demo loads the backend .env. Both display the fictional OTP in a local d
 
 ## Five-minute demo
 
-1. Search with just English, then narrow the fee, clear filters and open a profile. Try Aura's suggested questions. The landing chart is a sample.
+1. Search with just English, then narrow the fee, clear filters and open a profile. Try Cosmos's suggested questions. The landing chart is a sample.
 2. Choose Get Started, select Therapist, and use a unique fictional address at example.test. Choose a password of 12 characters or more, up to 72 UTF-8 bytes. Enter the local code and log in. Seeded accounts have random inaccessible passwords.
 3. Publish a profile, including a comma-separated language list, fees and services. Save weekly hours. Monday is 1. Overrides take one line per date, for example **2027-01-02 10:00 13:00** or **2027-01-03 closed**. Share the profile link. Optionally add an intake question.
 4. Register as a client in a separate private window. Open the link, choose a day and time, provide fictional adult intake details and consent. Reserve, then choose a single test payment or package. Checkout confirms the slot. Download the invoice. Returning clients can skip intake and use matching credits.

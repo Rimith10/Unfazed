@@ -1,3 +1,4 @@
+import { Choice } from '../Choice'
 import { useState } from 'react'
 import { api, base } from '../api'
 import { local, reload } from './utils'
@@ -123,11 +124,11 @@ export function Clients({ p }) {
       </label>
       <label>
         Sort by
-        <select onChange={(e) => sort(e.target.value)}>
+        <Choice onChange={(e) => sort(e.target.value)}>
           {['name', 'last', 'status', 'tags'].map((k) => (
             <option key={k}>{k}</option>
           ))}
-        </select>
+        </Choice>
       </label>
       {!rows.length ? (
         'No matching clients'
@@ -189,10 +190,10 @@ export function Clients({ p }) {
             </label>
             <label>
               Status
-              <select name="status" defaultValue={c.status}>
+              <Choice name="status" defaultValue={c.status}>
                 <option>active</option>
                 <option>archived</option>
-              </select>
+              </Choice>
             </label>
           </Form>
           <h3>Payment history</h3>

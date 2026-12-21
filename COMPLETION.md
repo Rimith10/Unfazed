@@ -45,7 +45,7 @@ Deployment preparation now targets Vercel for the UI, Render for API and WebSock
 
 | Surface | Controls and checks |
 | --- | --- |
-| / | Desktop and responsive nav, logo, search, How It Works, therapist preview, Pricing, login/signup, hero and wellness links, FAQ, footer anchors and disclosures, back to top and Aura. Chrome validated hash targets, menu Escape, FAQ Enter, chart switching, disclosures, delayed reply and clear. |
+| / | Desktop and responsive nav, logo, search, How It Works, therapist preview, Pricing, login/signup, hero and wellness links, FAQ, footer anchors and disclosures, back to top and Cosmos. Chrome validated hash targets, menu Escape, FAQ Enter, chart switching, disclosures, delayed reply and clear. |
 | /search and /:slug | Selects, submit, reset, results, retry, profile links, date/time, service, intake, consent, reservation, waitlist and client login return. Chrome covered search, empty results, recovery and reservation. Waitlist API tested. |
 | /register, /signup, /verify, /login | Role and credentials, signup alias, verify, resend, resume, login, logout and refresh. Alias reviewed. Invalid field state and resend feedback tested. |
 | Therapist /dashboard | Section anchors, editor, availability, blocks, question builder, CRM, records, appointments, outcome, notes, chat, billing and analytics. Dashboard and record navigation tested. Some secondary controls have API or source checks only. |

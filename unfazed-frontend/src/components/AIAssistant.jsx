@@ -16,7 +16,7 @@ import {
 import {Feedback} from './Beta'
 const welcomeMessage = {
   sender: 'bot',
-  text: 'Hey there! 👋 I’m Aura, your Unfazed virtual assistant. How can I help you today?'
+  text: 'Hey there! 👋 I’m Cosmos, your Unfazed virtual assistant. How can I help you today?'
 }
 
 const suggestions = [
@@ -94,7 +94,7 @@ function AIAssistant({feedback}) {
       text.includes('your name') ||
       text.includes('who are you')
     ) {
-      return 'I’m Aura! 🌿 Your virtual support assistant at Unfazed. I’m currently a demo assistant designed to help you navigate the platform.'
+      return 'I’m Cosmos! 🌿 Your virtual support assistant at Unfazed. I’m currently a demo assistant designed to help you navigate the platform.'
     }
 
     if (
@@ -281,7 +281,7 @@ function AIAssistant({feedback}) {
 
                   <img
                     src="/images/aura.png"
-                    alt="Aura"
+                    alt="Cosmos"
                     className="w-14 h-14 rounded-full object-cover bg-sage border-2 border-white/40"
                   />
 
@@ -291,7 +291,7 @@ function AIAssistant({feedback}) {
 
                 <div>
                   <h3 className="font-body font-bold text-xl flex items-center gap-2">
-                    Aura
+                    Cosmos
                     <Sparkles size={16} />
                   </h3>
 
@@ -406,12 +406,12 @@ function AIAssistant({feedback}) {
                     <div>
 
                       <p className="text-xs text-gray-500 mb-1 ml-1">
-                        Aura is typing...
+                        Cosmos is thinking...
                       </p>
 
                       <div
                         role="status"
-                        aria-label="Aura is preparing a reply"
+                        aria-label="Cosmos is preparing a reply"
                         className="flex items-center gap-1.5 bg-white px-5 py-4 rounded-2xl rounded-bl-sm shadow-sm"
                       >
 
@@ -489,8 +489,8 @@ function AIAssistant({feedback}) {
                 }}
                 placeholder={
                   thinking
-                    ? 'Aura is typing...'
-                    : 'Ask Aura anything...'
+                    ? 'Cosmos is thinking...'
+                    : 'Ask Cosmos anything...'
                 }
                 aria-label="Your message"
                 maxLength={500}
@@ -534,7 +534,7 @@ function AIAssistant({feedback}) {
         }
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        aria-label={open ? 'Close Aura' : 'Ask Aura'}
+        aria-label={open ? 'Close Cosmos' : 'Ask Cosmos'}
         className="flex items-center gap-3 bg-peach text-forest font-semibold pl-2 pr-5 py-2 rounded-full shadow-lg hover:shadow-xl transition-shadow border border-white/50"
       >
 
@@ -573,7 +573,7 @@ function AIAssistant({feedback}) {
         )}
 
         <span className="text-sm">
-          {open ? 'Close' : 'Ask Aura'}
+          {open ? 'Close' : 'Ask Cosmos'}
         </span>
 
         {!open && <Sparkles size={16} />}

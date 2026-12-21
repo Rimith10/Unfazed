@@ -1,3 +1,4 @@
+import { Choice } from '../Choice'
 import { Globe, Wallet, Calendar, Search } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 
@@ -18,7 +19,7 @@ function SearchBar() {
         <div className="flex items-center gap-3 px-4">
           <Globe size={22} className="text-primary" />
 
-          <select
+          <Choice
             name="language"
             defaultValue={
               new URLSearchParams(location.search).get('language') || ''
@@ -32,14 +33,14 @@ function SearchBar() {
             <option>Kannada</option>
             <option>Tamil</option>
             <option>Telugu</option>
-          </select>
+          </Choice>
         </div>
 
         {/* Session Fee */}
         <div className="flex items-center gap-3 px-4 md:border-l border-gray-200">
           <Wallet size={22} className="text-primary" />
 
-          <select
+          <Choice
             name="fee"
             defaultValue={new URLSearchParams(location.search).get('fee') || ''}
             aria-label="Session fee"
@@ -50,14 +51,14 @@ function SearchBar() {
             <option value="2">₹500 - ₹999</option>
             <option value="3">₹1000 - ₹2000</option>
             <option value="4">Above ₹2000</option>
-          </select>
+          </Choice>
         </div>
 
         {/* Availability */}
         <div className="flex items-center gap-3 px-4 md:border-l border-gray-200">
           <Calendar size={22} className="text-primary" />
 
-          <select
+          <Choice
             name="when"
             defaultValue={
               new URLSearchParams(location.search).get('when') || ''
@@ -70,7 +71,7 @@ function SearchBar() {
             <option>Tomorrow</option>
             <option>This Week</option>
             <option>Weekends</option>
-          </select>
+          </Choice>
         </div>
 
         {/* Search Button */}

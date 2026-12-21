@@ -1,3 +1,4 @@
+import { Choice } from '../Choice'
 import { useState, useRef } from 'react'
 import { api } from '../api'
 import { local, reload } from './utils'
@@ -79,18 +80,18 @@ export function Notes({ s, edit = false }) {
           >
             <label>
               Visibility
-              <select name="type">
+              <Choice name="type">
                 <option>private</option>
                 <option>shared</option>
-              </select>
+              </Choice>
             </label>
             <label>
               Template
-              <select name="format" onChange={(e) => set(e.target.value)}>
+              <Choice name="format" onChange={(e) => set(e.target.value)}>
                 <option>Freeform</option>
                 <option>SOAP</option>
                 <option>DAP</option>
-              </select>
+              </Choice>
             </label>
             {format === 'Freeform' ? (
               <RichNote />

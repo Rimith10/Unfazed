@@ -1,3 +1,4 @@
+import { Choice } from '../Choice'
 import { useState } from 'react'
 import { api } from '../api'
 import { path } from './utils'
@@ -46,10 +47,10 @@ export function Auth() {
             </label>
             <label>
               Account type
-              <select name="role">
+              <Choice name="role">
                 <option value="client">Client</option>
                 <option value="therapist">Therapist</option>
-              </select>
+              </Choice>
             </label>
           </>
         )}
