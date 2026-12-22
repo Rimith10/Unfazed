@@ -3,7 +3,7 @@ import { api } from '../api'
 import { useState, useEffect } from 'react'
 import { Leaf, Menu, X } from 'lucide-react'
 
-function Navbar() {
+function Navbar({ beta = false }) {
   const [open, setOpen] = useState(false)
 
   const [signed, setSigned] = useState(false)
@@ -40,7 +40,7 @@ function Navbar() {
           <span className="font-heading text-3xl font-bold text-forest">
             Unfazed
           </span>
-          <Badge />
+          {beta && <Badge />}
         </a>
 
         <div className="hidden lg:flex items-center gap-9">

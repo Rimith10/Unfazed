@@ -23,7 +23,7 @@ export default function Portal({ beta }) {
     <main className="portal">
       <nav className="portal-top" aria-label="Main navigation">
         <a href="/" className="portal-brand">
-          <Leaf size={26} aria-hidden="true" /> Unfazed <Badge />
+          <Leaf size={26} aria-hidden="true" /> Unfazed {beta && <Badge />}
         </a>
         <a href="/search">Find a Therapist</a>
         {user ? (
@@ -51,7 +51,7 @@ export default function Portal({ beta }) {
           {error} <button onClick={() => location.reload()}>Retry</button>
         </p>
       )}
-      {!beta && <small>Student demo · Use fictional details only</small>}
+      {!beta && <small>Student project · Use your email for verification and fictional practice details only</small>}
       {['login', 'signup', 'register', 'verify'].includes(path) ? (
         beta ? (
           <section>

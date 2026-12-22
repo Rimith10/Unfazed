@@ -56,11 +56,11 @@ function App() {
     )
   return (
     <>
-      <Navbar />
+      <Navbar beta={mode.beta} />
       {notice}
 
       <main>
-        <Hero />
+        <Hero academicRelease={mode.academicRelease} />
         <SearchBar />
         <HowItWorks />
         <WhyUnfazed />

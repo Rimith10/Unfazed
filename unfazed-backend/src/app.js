@@ -142,6 +142,7 @@ app.get('/api/mode', (req, res) =>
     beta: !!app.locals.beta,
     simulation: !!app.locals.demo,
     feedback: !!app.locals.feedback,
+    ...(app.locals.academicRelease ? { academicRelease: true } : {}),
   }),
 )
 const feedback = require('./feedback')

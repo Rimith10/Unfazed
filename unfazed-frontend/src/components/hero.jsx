@@ -1,7 +1,7 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { ArrowRight } from 'lucide-react'
 
-function Hero() {
+function Hero({ academicRelease = false }) {
   const reduceMotion = useReducedMotion()
 
   return (
@@ -37,8 +37,9 @@ function Hero() {
           </h1>
 
           <p className="mt-7 text-lg md:text-xl text-gray-700 max-w-md leading-relaxed">
-            Professional, compassionate therapy
-            that fits into your life.
+            {academicRelease
+              ? "Explore a simpler way to find therapists and schedule appointments."
+              : "Professional, compassionate therapy that fits into your life."}
           </p>
 
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-7 mt-9">
@@ -63,6 +64,11 @@ function Hero() {
             </a>
 
           </div>
+          {academicRelease && (
+            <p className="mt-5 max-w-md text-sm text-gray-700">
+              Student project · Fictional practice and intake details only. No clinical care or real payments.
+            </p>
+          )}
 
         </motion.div>
 

@@ -1,20 +1,10 @@
-// Config compilation precedes Vite. Validate the public beta default and overrides alike.
-const upstream =
-  process.env.VITE_SOCKET_ORIGIN?.trim() ?? 'https://unfazed-beta-api.onrender.com'
-if (!upstream || !/^https:\/\/[a-z0-9-]+\.onrender\.com$/.test(upstream))
-  throw Error('Set the canonical HTTPS Render origin without a trailing slash')
+// The release branch uses one public API origin. Keep all Vercel metadata static.
 export const config = {
   framework: 'vite',
-  buildCommand: 'npm run build',
+  buildCommand: 'VITE_SOCKET_ORIGIN=https://unfazed-serenity-api.onrender.com npm run build',
   outputDirectory: 'dist',
-}
-
-// Keep import-time metadata static. Add complete origin-dependent rules at build time.
-Object.assign(config, {
-  // Use the same validated origin for the browser bundle, API proxy and CSP.
-  buildCommand: `VITE_SOCKET_ORIGIN=${upstream} npm run build`,
   rewrites: [
-    { source: '/api/:path*', destination: upstream + '/api/:path*' },
+    { source: '/api/:path*', destination: 'https://unfazed-serenity-api.onrender.com/api/:path*' },
     { source: '/:slug([a-zA-Z0-9-]+)', destination: '/index.html' },
   ],
   headers: [
@@ -27,10 +17,7 @@ Object.assign(config, {
         { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
         {
           key: 'Content-Security-Policy',
-          value:
-            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' " +
-            upstream.replace('https:', 'wss:') +
-            "; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+          value: "default-src 'self'; script-src 'self' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.razorpay.com https://*.razorpay.in; frame-src 'self' https://*.razorpay.com https://*.razorpay.in; connect-src 'self' wss://unfazed-serenity-api.onrender.com https://*.razorpay.com https://*.razorpay.in; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
         },
       ],
     },
@@ -39,4 +26,4 @@ Object.assign(config, {
       headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
     },
   ],
-})
+}
