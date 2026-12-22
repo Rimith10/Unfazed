@@ -12,36 +12,56 @@ import {
 } from './calendar'
 export function Hours({ p }) {
   const h = p.hours || {}
+  const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+  const [active, setActive] = useState(() => h.days ?? [1, 2, 3, 4, 5])
   return (
     <section>
       <h2 id="hours">Weekly hours · India time</h2>
       <Form
         label="Save hours & reset individual blocks"
         save={async (d) => {
-          await api('/hours', d)
+          if (!active.length) throw Error('Select at least one working day.')
+          const weekly = weekdays.map((name, i) => {
+            if (!active.includes(i + 1)) return null
+            const a = d['start' + i], b = d['end' + i]
+            const mins = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))
+            if (mins(b) - mins(a) < Number(d.duration)) throw Error(name + ' must fit at least one session.')
+            return [a, b]
+          })
+          await api('/hours', { weekly, duration: d.duration, buffer: d.buffer, overrides: d.overrides })
           reload()
         }}
       >
-        <label>
-          Weekdays · Monday 1 to Sunday 7 (comma separated)
-          <input required name="days" defaultValue={h.days || '1,2,3,4,5'} />
-        </label>
+        <div style={{ display: 'grid', gap: 4 }}>
+          {weekdays.map((name, i) => {
+            const on = active.includes(i + 1)
+            const range = h.weekly?.[i + 1] ?? [h.start ?? 600, h.end ?? 1020]
+            return (
+              <div key={name} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, borderBottom: '1px solid #dce6de', padding: '12px 0' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 138, margin: 0 }}>
+                  <input type="checkbox" checked={on} style={{ width: 19, height: 19, accentColor: '#225740' }}
+                    onChange={() => setActive(on ? active.filter(n => n !== i + 1) : [...active, i + 1])} />
+                  {name}
+                </label>
+                {!on && <span>Closed</span>}
+                <div style={{ display: on ? 'grid' : 'none', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', flex: '1 1 270px', gap: 10, minWidth: 0 }}>
+                  {['start', 'end'].map((key, j) => (
+                    <label key={key} style={{ margin: 0, minWidth: 0 }}>
+                      {j ? 'End' : 'Start'}
+                      <input type="time" name={key + i} aria-label={name + ' ' + key}
+                        disabled={!on} required={on} defaultValue={clock(range[j])} style={{ minWidth: 0, width: '100%' }} />
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )
+          })}
+        </div>
         <div className="gridbox">
-          {['start', 'end'].map((k) => (
-            <label key={k}>
-              {k}
-              <input
-                required
-                type="time"
-                name={k}
-                defaultValue={clock(h[k] ?? (k === 'start' ? 600 : 1020))}
-              />
-            </label>
-          ))}
           <label>
             Minutes
             <Choice name="duration" defaultValue={h.duration || 45}>
-              {[30, 45, 60, 90].map((n) => (
+              {[30, 45, 50, 60, 90].map((n) => (
                 <option key={n}>{n}</option>
               ))}
             </Choice>
@@ -367,3 +387,4 @@ export function Booking({ p, user }) {
     </div>
   )
 }
+

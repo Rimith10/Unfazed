@@ -14,7 +14,7 @@ function slots(p) {
     const override = exceptions?.[date]
     if (override === 'closed' || (!override && !days.includes(day.weekday)))
       continue
-    const [a, b] = override || [start, end]
+    const [a, b] = override || p.hours.weekly?.[day.weekday] || [start, end]
     const base = day.startOf('day')
     for (let j = a; j + duration <= b; j += duration + buffer) {
       const ms = base.plus({ minutes: j }).toMillis()
@@ -46,6 +46,19 @@ function matches(times, when, tz = zone) {
   })
 }
 function parse(d, check) {
+  const weekly = {}
+  if (d.weekly !== undefined) {
+    check(Array.isArray(d.weekly) && d.weekly.length === 7, 'Expected seven weekdays')
+    const active = []
+    d.weekly.forEach((range, index) => {
+      if (range === null) return
+      check(Array.isArray(range) && range.length === 2 && range.every(t => typeof t === 'string'), 'Invalid weekday hours')
+      active.push(index + 1)
+    })
+    check(active.length > 0, 'Select at least one working day')
+    const [start, end] = d.weekly[active[0] - 1]
+    d = { ...d, days: active.join(','), start, end }
+  }
   check(
     typeof d.days === 'string' &&
       /^\s*[1-7](?:\s*,\s*[1-7])*\s*$/.test(d.days) &&
@@ -68,13 +81,20 @@ function parse(d, check) {
     buffer = +d.buffer
   check(
     days.every((n) => Number.isInteger(n) && n >= 1 && n <= 7) &&
-      [30, 45, 60, 90].includes(duration) &&
+      [30, 45, 50, 60, 90].includes(duration) &&
       end - start >= duration &&
       Number.isInteger(buffer) &&
       buffer >= 0 &&
       buffer <= 120,
     'Check weekdays, hours and duration',
   )
+  if (d.weekly) {
+    for (const day of days) {
+      const [a, b] = d.weekly[day - 1].map(minutes)
+      check(b - a >= duration, 'Each working day must fit at least one session')
+      weekly[day] = [a, b]
+    }
+  }
   const exceptions = {}
   for (const line of (d.overrides || '').trim().split('\n').filter(Boolean)) {
     const [date, a, b, extra] = line.trim().split(/\s+/)
@@ -104,8 +124,10 @@ function parse(d, check) {
     end,
     buffer,
     duration,
+    ...(d.weekly ? { weekly } : {}),
     exceptions,
     blocked: [],
   }
 }
 module.exports = { slots, matches, parse, expired }
+
