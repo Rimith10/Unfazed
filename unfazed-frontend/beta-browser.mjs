@@ -70,7 +70,11 @@ try {
       proxy: { '/api': { target: upstream, secure: false } },
     },
   })
-  browser = await chromium.launch({ channel: 'chrome' })
+  browser = await chromium.launch(
+    process.env.CHROMIUM_PATH
+      ? { executablePath: process.env.CHROMIUM_PATH }
+      : { channel: 'chrome' },
+  )
   const errors = [],
     issues = []
   async function mobile(width, shared) {
@@ -171,26 +175,33 @@ try {
   )
   const therapist = await mobile(390, p)
   await button(therapist, 'Explore as a Therapist').click()
-  await therapist.getByText('Practice chat').waitFor()
+  await therapist.getByRole('heading', { name: 'Your practice' }).waitFor()
   await fit(therapist)
-  await therapist.getByText('Practice chat').click()
+  await therapist.locator('.workspace-nav a[href="#messages"]').click()
+  await therapist.getByText('Practice chat').waitFor()
   await button(p, 'Explore as a Client').click()
   await p.getByRole('heading', { name: 'Find your therapist' }).waitFor()
   await fit(p)
   await p.getByText('Dr. Mira Sen', { exact: true }).waitFor()
   assert.equal(await p.getByText('View practice', { exact: false }).count(), 4)
   await p.getByText('View practice', { exact: false }).first().click()
-  await p.locator('[name=time]').waitFor()
+  await p.locator('.month-calendar').waitFor()
+  assert((await p.locator('.month-grid button[disabled]').count()) > 0)
+  assert(
+    (await p.locator('.slot-grid button[aria-pressed=true]').count()) === 1,
+  )
   await fit(p)
   await button(p, 'Reserve & continue to payment').click()
   await button(p, 'Preview a declined payment').click()
   await p.getByText(/Simulated decline/).waitFor()
   await button(p, 'Simulate payment / use credit').click()
+  await p.locator('.workspace-nav a[href="#billing"]').click()
   await p.getByText('Download invoice').waitFor()
   await p.reload()
   await p.getByText('Download invoice').waitFor()
   await fit(p)
-  await p.getByText('Practice chat').click()
+  await p.locator('.workspace-nav a[href="#messages"]').click()
+  await p.getByText('Practice chat').waitFor()
   await p.locator('[name=body]').fill('Mobile beta greeting')
   await button(p, 'Send').click()
   await therapist.getByText(/Mobile beta greeting/).waitFor()

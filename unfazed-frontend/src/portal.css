@@ -149,3 +149,747 @@
   height: 20px;
   accent-color: #386658;
 }
+
+/* Responsive workspace — existing Serenity palette, quieter surfaces and focused navigation. */
+.portal {
+  max-width: 1440px;
+  padding: 18px clamp(16px, 4vw, 52px) 126px;
+}
+.portal .portal-top {
+  min-height: 58px;
+  border-bottom: 1px solid #dbe5db;
+  padding-bottom: 12px;
+  gap: 10px 20px;
+  margin-bottom: 20px;
+}
+.portal .portal-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #203d30;
+  text-decoration: none;
+}
+.portal .portal-top > a:not(.portal-brand) {
+  font-size: 14px;
+  text-decoration: none;
+}
+.portal .portal-top > button {
+  margin: 0;
+  border-radius: 10px;
+  padding: 9px 14px;
+}
+.portal section {
+  border-radius: 16px;
+  padding: clamp(16px, 2.2vw, 26px);
+  margin: 0 0 16px;
+}
+.portal article {
+  border-radius: 13px;
+  padding: 16px;
+  margin: 10px 0;
+}
+.portal h1 {
+  font-size: clamp(28px, 3vw, 42px);
+  line-height: 1.2;
+  font-weight: 600;
+}
+.portal h2 {
+  font-size: clamp(21px, 2vw, 26px);
+  line-height: 1.3;
+  font-weight: 600;
+  margin: 0 0 12px;
+}
+.portal h3 {
+  font-size: 18px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+.portal p {
+  line-height: 1.6;
+}
+.portal small {
+  color: #466657;
+}
+.portal button,
+.portal .portal-action {
+  border-radius: 10px;
+  min-height: 44px;
+}
+.portal button:disabled {
+  cursor: not-allowed;
+}
+.portal button[aria-pressed='true'] {
+  background: #203d30;
+  color: #fff;
+}
+.portal :focus-visible {
+  outline: 3px solid #427353;
+  outline-offset: 3px;
+}
+.portal .portal-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #203d30;
+  color: white;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.portal .portal-action:hover {
+  background: #386658;
+}
+.portal input,
+.portal textarea,
+.portal select {
+  font-size: 16px;
+}
+.portal label {
+  line-height: 1.5;
+}
+.portal form > fieldset > button {
+  margin-left: 0;
+}
+.portal [role='status']:empty {
+  display: none;
+}
+.portal [role='alert'] {
+  color: #8e2820;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.workspace-sidebar {
+  background: white;
+  border: 1px solid #dce7da;
+  border-radius: 16px;
+  padding: 14px;
+  position: sticky;
+  top: 16px;
+}
+.workspace-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 6px 17px;
+  border-bottom: 1px solid #dce7da;
+  margin-bottom: 12px;
+}
+.workspace-identity small,
+.workspace-identity strong {
+  display: block;
+  font-size: 12px;
+}
+.workspace-identity strong {
+  font-size: 14px;
+}
+.workspace-avatar,
+.practice-avatar {
+  display: grid;
+  place-items: center;
+  background: #e2eee3;
+  color: #203d30;
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  font-weight: 700;
+  flex: 0 0 auto;
+}
+.portal .workspace-nav {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.portal .workspace-nav a {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 44px;
+  text-decoration: none;
+  padding: 10px;
+  border-radius: 9px;
+  font:
+    600 14px 'Plus Jakarta Sans',
+    sans-serif;
+  color: #294b3c;
+  margin: 0;
+}
+.workspace-nav a svg {
+  flex-shrink: 0;
+}
+.portal .workspace-nav a:hover {
+  background: #f0f5ed;
+}
+.portal .workspace-nav a[aria-current='page'] {
+  background: #e0ece0;
+  color: #173c2b;
+}
+.workspace-content {
+  min-width: 0;
+  scroll-margin-top: 12px;
+}
+.workspace-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 18px;
+  flex-wrap: wrap;
+}
+.workspace-heading p {
+  margin: 7px 0 0;
+  color: #466657;
+}
+.workspace-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+}
+.portal .next-session {
+  background: #203d30;
+  color: white;
+  margin-bottom: 14px;
+}
+.portal .next-session small {
+  font-size: 12px;
+  color: #d5e7d7;
+  letter-spacing: 0.07em;
+}
+.portal .next-session h2 {
+  margin-top: 12px;
+  font-size: 30px;
+}
+.portal .next-session p {
+  color: #f4f8f3;
+}
+.portal .next-session .portal-action {
+  margin-top: 7px;
+  color: #203d30;
+  background: #fff;
+}
+.workspace-stats {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.portal .workspace-stats a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: white;
+  border: 1px solid #dce7da;
+  border-radius: 12px;
+  text-decoration: none;
+}
+.workspace-stats strong {
+  font-size: 25px;
+  color: #203d30;
+}
+.workspace-quick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.portal .workspace-quick a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid #dce7da;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+}
+.portal .workspace-quick a:hover,
+.portal .workspace-stats a:hover {
+  background: #f0f5ed;
+}
+.workspace-update {
+  padding: 9px 0;
+  border-bottom: 1px solid #e3ebe1;
+}
+.workspace-update:last-child {
+  border-bottom: none;
+}
+.portal .workspace-notice {
+  background: #f0f5ec;
+}
+.workspace-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.portal .workspace-switch button {
+  background: #edf3eb;
+  color: #203d30;
+  margin: 0;
+  font-size: 14px;
+}
+.portal .workspace-switch button[aria-pressed='true'] {
+  background: #203d30;
+  color: white;
+}
+.portal .session-card {
+  background: #fbfcf9;
+  border: 1px solid #dce7da;
+}
+.session-heading {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.session-heading h3 {
+  margin-top: 3px;
+}
+.session-heading p {
+  margin: 3px 0;
+}
+.session-status {
+  background: #edf1eb;
+  color: #334d40;
+  padding: 5px 9px;
+  font-size: 12px;
+  border-radius: 7px;
+  text-transform: capitalize;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.status-confirmed,
+.status-paid,
+.status-completed {
+  background: #dceede;
+  color: #1d502e;
+}
+.status-reserved,
+.status-pending {
+  background: #f7e7d1;
+  color: #61410c;
+}
+.status-cancelled,
+.status-expired,
+.status-no-show {
+  background: #f2e4e1;
+  color: #763a31;
+}
+.session-meta,
+.session-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  align-items: center;
+  margin: 10px 0;
+}
+.session-links {
+  font-size: 14px;
+}
+.session-details {
+  border-top: 1px solid #dce7da;
+  margin-top: 12px;
+}
+.checkout-panel {
+  background: white;
+  border: 1px solid #dce7da;
+  margin-top: 15px;
+  border-radius: 12px;
+  padding: clamp(13px, 2vw, 20px);
+}
+.practice-chat [role='log'] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 120px;
+  max-height: 45vh;
+  overflow-y: auto;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f5f8f1;
+}
+.portal .chat-message {
+  max-width: 86%;
+  margin: 0;
+  padding: 10px 13px;
+  border: 1px solid #dce7da;
+  border-radius: 13px;
+  background: white;
+  font-size: 14px;
+}
+.portal .chat-own {
+  align-self: flex-end;
+  background: #dceee1;
+  border-bottom-right-radius: 3px;
+}
+.portal .chat-other {
+  align-self: flex-start;
+  border-bottom-left-radius: 3px;
+}
+.clients-table {
+  overflow-x: auto;
+  border: 1px solid #dce7da;
+  border-radius: 10px;
+}
+.clients-table table {
+  min-width: 420px;
+}
+.portal .directory-heading {
+  margin-bottom: 20px;
+}
+.portal .directory #search {
+  margin: 0 0 24px;
+  padding: 0;
+  max-width: none;
+}
+.portal .directory #search > div {
+  box-shadow: none;
+  border-radius: 14px;
+  padding: 14px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.portal .directory #search > div > div {
+  padding: 0;
+  border: 0;
+  gap: 6px;
+}
+.portal .directory #search svg {
+  flex-shrink: 0;
+}
+.portal .directory #search button {
+  margin: 0;
+}
+.directory-results {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+.directory-results h2 {
+  margin: 0;
+}
+.directory-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.directory-grid .practice-item {
+  display: flex;
+  min-width: 0;
+}
+.directory-grid .practice-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  margin: 0;
+}
+.practice-heading {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.practice-heading h1,
+.practice-heading h2 {
+  margin: 0;
+}
+.practice-avatar {
+  width: 52px;
+  height: 52px;
+}
+.practice-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.practice-tags span {
+  font-size: 12px;
+  border-radius: 7px;
+  color: #284b38;
+  background: #e6f0e3;
+  padding: 6px 9px;
+}
+.practice-fee {
+  margin: 12px 0;
+  font-size: 14px;
+}
+.practice-fee strong {
+  font-size: 23px;
+}
+.portal .practice-availability {
+  color: #466657;
+  font-size: 13px;
+  margin-top: auto;
+}
+.directory-grid .portal-action {
+  align-self: stretch;
+}
+.practice-layout .practice-item {
+  display: grid;
+  grid-template-columns: minmax(235px, 0.8fr) minmax(0, 1.8fr);
+  gap: 20px;
+  align-items: start;
+}
+.practice-layout .practice-card {
+  position: sticky;
+  top: 16px;
+}
+.booking-date-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.15fr) minmax(0, 1fr);
+  gap: 16px;
+  margin: 14px 0;
+}
+.month-calendar {
+  min-width: 0;
+  border: 1px solid #dce7da;
+  border-radius: 12px;
+  padding: 10px;
+  background: #fff;
+}
+.month-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.portal .month-header button {
+  padding: 0;
+  width: 40px;
+  margin: 0;
+  font-size: 23px;
+  background: #edf3eb;
+  color: #203d30;
+}
+.month-header h3 {
+  font-size: 16px;
+  text-align: center;
+}
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  margin-top: 10px;
+}
+.month-grid .weekday {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 4px 0;
+}
+.portal .month-grid button {
+  aspect-ratio: 1;
+  min-height: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  border-radius: 7px;
+  background: #e1eee1;
+  color: #203d30;
+}
+.portal .month-grid button:disabled {
+  background: transparent;
+  color: #738077;
+  opacity: 1;
+}
+.portal .month-grid button[aria-pressed='true'] {
+  background: #203d30;
+  color: white;
+}
+.month-caption {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+}
+.booking-times h3 {
+  font-size: 16px;
+}
+.slot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0;
+}
+.portal .slot-grid button {
+  background: #edf3eb;
+  color: #203d30;
+  margin: 0;
+  padding: 8px 4px;
+  min-width: 0;
+  font-size: 13px;
+  white-space: normal;
+}
+.portal .slot-grid button[aria-pressed='true'] {
+  background: #203d30;
+  color: white;
+}
+.selected-slot,
+.booking-notice {
+  padding: 12px;
+  border-radius: 10px;
+  background: #e7f0e4;
+  font-size: 14px;
+}
+.booking-intake {
+  margin: 16px 0;
+  padding-top: 8px;
+  border-top: 1px solid #dce7da;
+}
+.portal .booking-flow > a {
+  margin-top: 8px;
+}
+@media (max-width: 1000px) {
+  .workspace {
+    grid-template-columns: 190px minmax(0, 1fr);
+    gap: 15px;
+  }
+  .practice-layout .practice-item {
+    grid-template-columns: 1fr;
+  }
+  .practice-layout .practice-card {
+    position: static;
+  }
+}
+@media (max-width: 760px) {
+  .portal {
+    padding: 14px 14px 116px;
+  }
+  .workspace {
+    display: block;
+  }
+  .workspace-sidebar {
+    position: static;
+    padding: 10px;
+    margin-bottom: 16px;
+  }
+  .workspace-identity {
+    padding: 6px 4px 12px;
+  }
+  .portal .workspace-nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .portal .workspace-nav a {
+    font-size: 12px;
+    padding: 8px 5px;
+    gap: 5px;
+    justify-content: center;
+    text-align: center;
+    flex-direction: column;
+  }
+  .workspace-heading {
+    margin-bottom: 12px;
+  }
+  .workspace-overview {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .workspace-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .portal .workspace-stats a {
+    padding: 10px 7px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+  .workspace-stats small {
+    font-size: 11px;
+  }
+  .directory-grid {
+    grid-template-columns: 1fr;
+  }
+  .portal .directory #search > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 500px) {
+  .portal .portal-top {
+    gap: 8px 12px;
+  }
+  .portal .portal-brand {
+    width: 100%;
+    font-size: 24px;
+  }
+  .portal .portal-top > a:not(.portal-brand) {
+    font-size: 13px;
+  }
+  .portal .portal-top > button {
+    min-height: 40px;
+  }
+  .portal .directory #search > div {
+    grid-template-columns: 1fr;
+  }
+  .booking-date-layout {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .month-grid {
+    gap: 4px;
+  }
+  .portal .month-grid button {
+    min-height: 32px;
+  }
+  .slot-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .workspace-heading .portal-action {
+    width: 100%;
+  }
+}
+/* Override the legacy first-link branding rule inside the workspace navigation. */
+.portal nav.workspace-nav a:first-child {
+  font:
+    600 14px 'Plus Jakarta Sans',
+    sans-serif;
+  margin: 0;
+}
+.portal input[type='hidden'] {
+  display: none;
+}
+@media (max-width: 900px) {
+  .portal .directory #search > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .portal nav.workspace-nav a:first-child {
+    font-size: 12px;
+  }
+}
+@media (max-width: 500px) {
+  .portal .directory #search > div {
+    grid-template-columns: 1fr;
+  }
+}
+@supports (appearance: base-select) {
+  .portal select.serenity-choice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .portal select.serenity-choice::picker-icon {
+    margin-inline-start: auto;
+    flex: none;
+  }
+}
+.portal-frame .portal {
+  padding-bottom: 24px;
+}
+.portal .month-grid button {
+  aspect-ratio: auto;
+  height: clamp(32px, 4vw, 44px);
+}

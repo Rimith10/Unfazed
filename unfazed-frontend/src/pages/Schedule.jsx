@@ -3,6 +3,13 @@ import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { local, clock, reload } from './utils'
 import { Form } from './Form'
+import {
+  dateKey,
+  groupAvailable,
+  monthCells,
+  monthOffset,
+  timeLabel,
+} from './calendar'
 export function Hours({ p }) {
   const h = p.hours || {}
   return (
@@ -83,18 +90,103 @@ export function Hours({ p }) {
     </section>
   )
 }
-export function Booking({ p, user }) {
-  const days = Object.groupBy(p.times, (t) =>
-    new Date(t).toLocaleDateString('en-IN', {
-      timeZone: 'Asia/Kolkata',
-      dateStyle: 'medium',
-    }),
+function Calendar({ days, month, setMonth, selectedDay, chooseDay }) {
+  const first = Object.keys(days)[0]?.slice(0, 7),
+    last = Object.keys(days).at(-1)?.slice(0, 7)
+  const title = new Date(month + '-01T12:00:00Z').toLocaleDateString('en-IN', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
+  return (
+    <div className="month-calendar">
+      <div className="month-header">
+        <button
+          type="button"
+          aria-label="Previous month"
+          disabled={month <= first}
+          onClick={() => setMonth(monthOffset(month, -1))}
+        >
+          ‹
+        </button>
+        <h3 aria-live="polite">{title}</h3>
+        <button
+          type="button"
+          aria-label="Next month"
+          disabled={month >= last}
+          onClick={() => setMonth(monthOffset(month, 1))}
+        >
+          ›
+        </button>
+      </div>
+      <div className="month-grid" role="group" aria-label="Open dates">
+        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
+          <small key={d} className="weekday">
+            {d}
+          </small>
+        ))}
+        {monthCells(month).map((day, i) =>
+          day ? (
+            <button
+              type="button"
+              key={day}
+              disabled={!days[day]}
+              aria-pressed={selectedDay === day}
+              aria-label={new Date(day + 'T12:00:00Z').toLocaleDateString(
+                'en-IN',
+                {
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                  timeZone: 'UTC',
+                },
+              )}
+              onClick={() => chooseDay(day)}
+            >
+              {Number(day.slice(-2))}
+            </button>
+          ) : (
+            <span key={'blank' + i} aria-hidden="true" />
+          ),
+        )}
+      </div>
+      <small className="month-caption">
+        Highlighted dates have available sessions.
+      </small>
+    </div>
   )
-  const [slot, selectSlot] = useState(p.times[0])
-  const selectedDay = Object.keys(days).find((d) => days[d].includes(slot))
-  const day = selectedDay || Object.keys(days)[0]
+}
+
+export function Booking({ p, user }) {
+  const [now, setNow] = useState(Date.now)
+  const days = groupAvailable(p.times, now)
+  const first = Object.keys(days)[0]
+  const [selection, select] = useState(() => ({
+    day: first,
+    slot: days[first]?.[0],
+  }))
+  const [month, changeMonth] = useState(
+    () => first?.slice(0, 7) || dateKey(now).slice(0, 7),
+  )
   const [discuss, toggle] = useState(false)
-  const [returning, known] = useState(false)
+  const [returning, known] = useState(null)
+  const selectedDay = days[selection.day] ? selection.day : ''
+  const slot =
+    selectedDay && days[selectedDay].includes(selection.slot)
+      ? selection.slot
+      : ''
+  const firstMonth = first?.slice(0, 7),
+    lastMonth = Object.keys(days).at(-1)?.slice(0, 7)
+  const currentMonth =
+    firstMonth && month < firstMonth
+      ? firstMonth
+      : lastMonth && month > lastMonth
+        ? lastMonth
+        : month
+  useEffect(() => {
+    const notice = setInterval(() => setNow(Date.now()), 15000)
+    return () => clearInterval(notice)
+  }, [])
   useEffect(() => {
     if (user?.role === 'client')
       api('/desk')
@@ -103,7 +195,7 @@ export function Booking({ p, user }) {
         )
         .catch(() => known(false))
   }, [user, p.slug])
-  if (!day)
+  if (!first)
     return (
       <>
         <p>No available slots in the next six weeks.</p>
@@ -120,53 +212,94 @@ export function Booking({ p, user }) {
         )}
       </>
     )
-  return (
-    <>
-      <h2>{p.duration} minutes · IST</h2>
-      <div className="calendar" role="group" aria-label="Open dates">
-        {Object.keys(days).map((d) => (
-          <button
-            key={d}
-            aria-pressed={day === d}
-            onClick={() => selectSlot(days[d][0])}
-          >
-            {d}
-          </button>
-        ))}
+  if (user?.role === 'client' && returning === null)
+    return <p role="status">Checking booking details…</p>
+  const calendar = (
+    <div className="booking-date-layout">
+      <Calendar
+        days={days}
+        month={currentMonth}
+        selectedDay={selectedDay}
+        setMonth={(m) => {
+          changeMonth(m)
+          select({ day: '', slot: '' })
+        }}
+        chooseDay={(day) => select({ day, slot: days[day][0] })}
+      />
+      <div className="booking-times">
+        <h3>Available times · India time</h3>
+        {selectedDay ? (
+          <>
+            <div
+              className="slot-grid"
+              role="group"
+              aria-label="Available times"
+            >
+              {days[selectedDay].map((t) => (
+                <button
+                  type="button"
+                  key={t}
+                  aria-pressed={slot === t}
+                  onClick={() => select({ day: selectedDay, slot: t })}
+                >
+                  {timeLabel(t)}
+                </button>
+              ))}
+            </div>
+            {slot ? (
+              <p className="selected-slot">
+                <strong>{local(slot)}</strong>
+                <br />
+                {p.duration} min · ₹{p.fee} per session
+              </p>
+            ) : (
+              <p role="status">Availability changed. Choose a new time.</p>
+            )}
+          </>
+        ) : (
+          <p>Choose a highlighted date to see available times.</p>
+        )}
       </div>
+    </div>
+  )
+  return (
+    <div className="booking-flow">
+      <h2>Book a consultation</h2>
+      <p>{p.duration} minutes · All times in IST</p>
       {user?.role === 'client' ? (
         <Form
           label="Reserve & continue to payment"
           save={async (d) => {
-            await api('/book', { ...d, slug: p.slug })
+            if (
+              !slot ||
+              slot <= Date.now() ||
+              !p.times.some((t) => Number(t) === slot)
+            ) {
+              setNow(Date.now())
+              throw Error(
+                'This time is no longer available. Please choose another slot.',
+              )
+            }
+            await api('/book', { ...d, slug: p.slug, time: String(slot) })
             location.assign('/dashboard#agenda-' + p.slug)
           }}
         >
-          <p>
-            Reserve for up to {p.holdMinutes} minutes. Complete test checkout or
-            redeem a credit to confirm.
-          </p>
           <label>
-            Time
-            <Choice
-              required
-              key={day}
-              name="time"
-              value={selectedDay ? slot : ''}
-              onChange={(e) => selectSlot(Number(e.target.value))}
-            >
-              {!selectedDay && (
-                <option value="">Availability changed. Choose a time.</option>
-              )}
-              {days[day].map((t) => (
-                <option key={t} value={t}>
-                  {local(t)}
-                </option>
+            Service
+            <Choice required name="service">
+              {p.services.map((s) => (
+                <option key={s}>{s}</option>
               ))}
             </Choice>
           </label>
+          {calendar}
+          <input type="hidden" name="time" value={slot} />
+          <p className="booking-notice">
+            Reserve for up to {p.holdMinutes} minutes. Complete test checkout or
+            redeem a credit to confirm.
+          </p>
           {!returning && (
-            <details open>
+            <details open className="booking-intake">
               <summary>First visit intake · required for new clients</summary>
               <small>Use fictional details only. Booking as {user.name}.</small>
               <label>
@@ -222,21 +355,15 @@ export function Booking({ p, user }) {
               </a>
             </details>
           )}
-          <label>
-            Service
-            <Choice required name="service">
-              {p.services.map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </Choice>
-          </label>
         </Form>
       ) : (
         <>
-          <p>{days[day].map(local).join(' · ')}</p>
-          <a href={'/login?practice=' + p.slug}>Log in as a client to book</a>
+          {calendar}
+          <a className="portal-action" href={'/login?practice=' + p.slug}>
+            Log in as a client to book
+          </a>
         </>
       )}
-    </>
+    </div>
   )
 }

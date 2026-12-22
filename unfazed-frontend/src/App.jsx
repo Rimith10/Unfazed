@@ -44,13 +44,15 @@ function App() {
   const notice = mode.simulation ? <BetaIntro compact={!mode.beta} /> : null
   if (location.pathname !== '/')
     return (
-      <>
-        {notice}
-        <Suspense fallback={<p role="status">Loading…</p>}>
-          <Portal beta={mode.beta} />
-        </Suspense>
+      <div className="portal-frame">
+        <div className="portal-scroll">
+          {notice}
+          <Suspense fallback={<p role="status">Loading…</p>}>
+            <Portal beta={mode.beta} />
+          </Suspense>
+        </div>
         <AIAssistant feedback={mode.feedback} />
-      </>
+      </div>
     )
   return (
     <>

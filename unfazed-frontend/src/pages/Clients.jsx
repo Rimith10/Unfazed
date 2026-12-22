@@ -133,7 +133,7 @@ export function Clients({ p }) {
       {!rows.length ? (
         'No matching clients'
       ) : (
-        <div style={{ overflowX: 'auto' }}>
+        <div className="clients-table">
           <table style={{ width: '100%', textAlign: 'left' }}>
             <thead>
               <tr>
@@ -147,7 +147,14 @@ export function Clients({ p }) {
               {rows.map((c) => (
                 <tr key={c.client}>
                   <td>
-                    <a href={'/dashboard?client=' + c.client + '#c' + c.client}>
+                    <a
+                      href={
+                        '/dashboard?client=' +
+                        encodeURIComponent(c.client) +
+                        '#c' +
+                        encodeURIComponent(c.client)
+                      }
+                    >
                       {c.name}
                     </a>
                   </td>
@@ -160,77 +167,79 @@ export function Clients({ p }) {
           </table>
         </div>
       )}
-      {rows.map((c) => (
-        <article key={c.client} id={'c' + c.client}>
-          <h2>{c.name}</h2>
-          <Chat slug={p.slug} client={c.client} />
-          <p>
-            {c.city} · Age {c.age}
-          </p>
-          <p>Concern · {c.concern}</p>
-          <p>History · {c.history}</p>
-          {c.answers.map((a) => (
-            <p key={a._id}>
-              {a.label} · {a.value}
+      {rows
+        .filter((c) => selected === c.client)
+        .map((c) => (
+          <article key={c.client} id={'c' + c.client}>
+            <h2>{c.name}</h2>
+            <Chat slug={p.slug} client={c.client} />
+            <p>
+              {c.city} · Age {c.age}
             </p>
-          ))}
-          <small>
-            Consent {c.consentVersion} · {local(c.consentAt)}
-          </small>
-          <Form
-            label="Update client"
-            save={async (d) => {
-              await api('/client', { ...d, client: c.client })
-              reload()
-            }}
-          >
-            <label>
-              Tags
-              <input name="tags" defaultValue={c.tags} />
-            </label>
-            <label>
-              Status
-              <Choice name="status" defaultValue={c.status}>
-                <option>active</option>
-                <option>archived</option>
-              </Choice>
-            </label>
-          </Form>
-          <h3>Payment history</h3>
-          {!p.payments.some((x) => x.client === c.client) && (
-            <p>No payments yet.</p>
-          )}
-          {p.payments
-            .filter((x) => x.client === c.client)
-            .map((x) => (
-              <p key={x._id}>
-                {x.simulation ? 'Simulation' : 'Test'} · {x.status} · ₹
-                {x.amount / 100} · {x.units} sessions{' '}
-                {x.status === 'paid' && (
-                  <>
-                    <br />
-                    {local(x.paidAt)} ·{' '}
-                    <a href={base + '/invoice/' + x._id}>Invoice</a>
-                  </>
-                )}
+            <p>Concern · {c.concern}</p>
+            <p>History · {c.history}</p>
+            {c.answers.map((a) => (
+              <p key={a._id}>
+                {a.label} · {a.value}
               </p>
             ))}
-          <h3>Visits and notes</h3>
-          {c.historyRows.map((s) => (
-            <div key={s._id}>
-              <p>
-                {local(s.time)} · {s.status} · ₹{s.fee} ·{' '}
-                {s.payment
-                  ? p.demo
-                    ? 'Simulated payment'
-                    : 'Test payment'
-                  : 'Unpaid'}
-              </p>
-              <Notes s={s} />
-            </div>
-          ))}
-        </article>
-      ))}
+            <small>
+              Consent {c.consentVersion} · {local(c.consentAt)}
+            </small>
+            <Form
+              label="Update client"
+              save={async (d) => {
+                await api('/client', { ...d, client: c.client })
+                reload()
+              }}
+            >
+              <label>
+                Tags
+                <input name="tags" defaultValue={c.tags} />
+              </label>
+              <label>
+                Status
+                <Choice name="status" defaultValue={c.status}>
+                  <option>active</option>
+                  <option>archived</option>
+                </Choice>
+              </label>
+            </Form>
+            <h3>Payment history</h3>
+            {!p.payments.some((x) => x.client === c.client) && (
+              <p>No payments yet.</p>
+            )}
+            {p.payments
+              .filter((x) => x.client === c.client)
+              .map((x) => (
+                <p key={x._id}>
+                  {x.simulation ? 'Simulation' : 'Test'} · {x.status} · ₹
+                  {x.amount / 100} · {x.units} sessions{' '}
+                  {x.status === 'paid' && (
+                    <>
+                      <br />
+                      {local(x.paidAt)} ·{' '}
+                      <a href={base + '/invoice/' + x._id}>Invoice</a>
+                    </>
+                  )}
+                </p>
+              ))}
+            <h3>Visits and notes</h3>
+            {c.historyRows.map((s) => (
+              <div key={s._id}>
+                <p>
+                  {local(s.time)} · {s.status} · ₹{s.fee} ·{' '}
+                  {s.payment
+                    ? p.demo
+                      ? 'Simulated payment'
+                      : 'Test payment'
+                    : 'Unpaid'}
+                </p>
+                <Notes s={s} />
+              </div>
+            ))}
+          </article>
+        ))}
     </section>
   )
 }

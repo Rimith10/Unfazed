@@ -31,7 +31,12 @@ export function BetaIntro({ compact = false }) {
     }
   }
   return (
-    <aside className="beta-intro" aria-label="Explore Unfazed Beta">
+    <aside
+      className={
+        'beta-intro' + (location.pathname !== '/' ? ' beta-workspace' : '')
+      }
+      aria-label="Explore Unfazed Beta"
+    >
       <div>
         <strong>
           <Leaf size={17} /> Explore Unfazed Beta
@@ -39,11 +44,11 @@ export function BetaIntro({ compact = false }) {
         <p>
           {compact
             ? 'Fictional therapists, simulated payments and demonstration data only.'
-            : 'Use fictional information only. Therapists, payments and records are simulated.'}
+            : 'Use fictional information only. Therapists, payments and records are simulated.'}{' '}
           Please don’t enter sensitive personal, medical or financial
           information.
         </p>
-        {!compact && (
+        {!compact && location.pathname === '/' && (
           <small>
             Clients find a therapist and book a session. Therapists manage
             appointments and messages as Dr. Mira Sen. Open her practice for

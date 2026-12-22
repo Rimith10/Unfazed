@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Leaf } from 'lucide-react'
 import { Badge } from './components/Beta'
 import { api } from './api'
 import { path } from './pages/utils'
@@ -20,11 +21,11 @@ export default function Portal({ beta }) {
   }, [])
   return (
     <main className="portal">
-      <nav>
-        <a href="/">
-          🌿 Unfazed <Badge />
+      <nav className="portal-top" aria-label="Main navigation">
+        <a href="/" className="portal-brand">
+          <Leaf size={26} aria-hidden="true" /> Unfazed <Badge />
         </a>
-        <a href="/#search">Find a Therapist</a>
+        <a href="/search">Find a Therapist</a>
         {user ? (
           <>
             <a href="/dashboard">Dashboard</a>
@@ -56,13 +57,14 @@ export default function Portal({ beta }) {
           <section>
             <h1>Explore the beta</h1>
             <p>
-              Use Explore as a Therapist or Explore as a Client above. Each opens your own
-              fictional workspace. Switch roles to explore both sides of an
-              appointment.
+              Use Explore as a Therapist or Explore as a Client above. Each
+              opens your own fictional workspace. Switch roles to explore both
+              sides of an appointment.
             </p>
             <p>
               No email, password or verification code is needed. Use Exit demo
-              to start fresh. Your workspace lasts up to 12 hours in this browser.
+              to start fresh. Your workspace lasts up to 12 hours in this
+              browser.
             </p>
           </section>
         ) : (

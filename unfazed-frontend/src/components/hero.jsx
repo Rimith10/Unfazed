@@ -41,7 +41,7 @@ function Hero() {
             that fits into your life.
           </p>
 
-          <div className="flex flex-wrap items-center gap-7 mt-9">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-7 mt-9">
 
             <a
               href="#search"

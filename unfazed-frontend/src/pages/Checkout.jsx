@@ -10,7 +10,7 @@ export function Checkout({ s, p }) {
     (x) => x.session === s._id && x.status === 'pending',
   )
   return (
-    <>
+    <div className="checkout-panel">
       <h3>{p.demo ? 'Simulated checkout' : 'Razorpay test checkout'}</h3>
       <p>
         {p.owner} · {s.service} · {s.duration} min · {local(s.time)}
@@ -113,6 +113,6 @@ export function Checkout({ s, p }) {
           }}
         />
       )}
-    </>
+    </div>
   )
 }

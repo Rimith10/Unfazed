@@ -220,3 +220,98 @@ body:has(.feedback[open]) {
 html {
   scroll-padding-bottom: 100px;
 }
+
+/* Keep the existing public hero and animation. Align demo entry controls without changing their actions. */
+.beta-actions {
+  justify-content: flex-start;
+}
+.beta-actions button {
+  min-height: 44px;
+}
+.beta-workspace {
+  padding: 8px clamp(12px, 4vw, 48px);
+  gap: 8px 16px;
+}
+.beta-workspace > div:first-child {
+  flex-basis: 260px;
+  max-width: 640px;
+}
+.beta-workspace .beta-actions {
+  gap: 6px;
+}
+.beta-workspace .beta-actions button {
+  padding: 8px 13px;
+  font-size: 12px;
+  border-radius: 9px;
+}
+@media (max-width: 600px) {
+  .beta-workspace {
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .beta-workspace strong {
+    font-size: 12px;
+  }
+  .beta-workspace .beta-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .beta-workspace .beta-actions button {
+    min-height: 40px;
+    padding: 7px 5px;
+  }
+  .beta-workspace .beta-actions button:last-child {
+    grid-column: 1/-1;
+    justify-self: end;
+    min-height: 32px;
+  }
+}
+
+/* Portal-only support toolbar: reserve its own space rather than covering forms. */
+.portal-frame {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-width: 0;
+  overflow: hidden;
+}
+.portal-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scroll-padding-bottom: 16px;
+}
+.portal-frame .beta-dock {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  padding: 7px max(16px, env(safe-area-inset-right))
+    max(7px, env(safe-area-inset-bottom));
+  background: #f8f9f5;
+  border-top: 1px solid #dce7da;
+  box-shadow: 0 -4px 14px #203d3009;
+}
+.portal-frame .beta-dock > div:first-child:not(:only-child) {
+  right: 12px;
+}
+.portal-frame .beta-dock > button:last-child > div,
+.portal-frame .beta-dock > button:last-child img {
+  height: 34px;
+  width: 34px;
+}
+.portal-frame .beta-dock > button:last-child {
+  min-height: 44px;
+  padding: 4px 12px 4px 5px;
+  gap: 7px;
+}
+@media (max-width: 420px) {
+  .portal-frame .beta-dock {
+    padding-inline: 10px;
+  }
+  .portal-frame .beta-dock > button:last-child > span {
+    font-size: 12px;
+  }
+}

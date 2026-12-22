@@ -3,9 +3,9 @@ import { api, base } from '../api'
 import { local } from './utils'
 import { Form } from './Form'
 import { io } from 'socket.io-client'
-export function Chat({ slug, client = '' }) {
+export function Chat({ slug, client = '', expanded = false }) {
   const [typing, show] = useState(false),
-    open = useRef(false),
+    open = useRef(expanded),
     last = useRef(0)
   const [messages, set] = useState([]),
     [error, fail] = useState('')
@@ -65,6 +65,8 @@ export function Chat({ slug, client = '' }) {
   }, [slug, client])
   return (
     <details
+      className="practice-chat"
+      open={expanded || undefined}
       onToggle={(e) => {
         open.current = e.currentTarget.open
         if (open.current)
@@ -75,7 +77,15 @@ export function Chat({ slug, client = '' }) {
       <div role="log">
         {messages.length
           ? messages.map((m) => (
-              <p key={m._id}>
+              <p
+                className={
+                  'chat-message ' +
+                  (m.from === (client ? 'therapist' : 'client')
+                    ? 'chat-own'
+                    : 'chat-other')
+                }
+                key={m._id}
+              >
                 <strong>{m.from}</strong> · {local(m.sent)}
                 <br />
                 {m.body} {m.readAt && <small>✓ Read</small>}

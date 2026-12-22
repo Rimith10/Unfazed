@@ -15,7 +15,11 @@ const vite = await createServer({
 let browser
 try {
   await vite.listen()
-  browser = await chromium.launch({ channel: 'chrome', headless: true })
+  browser = await chromium.launch(
+    process.env.CHROMIUM_PATH
+      ? { executablePath: process.env.CHROMIUM_PATH, headless: true }
+      : { channel: 'chrome', headless: true },
+  )
   const page = await browser.newPage({ reducedMotion: 'reduce' })
   page.setDefaultTimeout(9000)
   const errors = [],
@@ -154,6 +158,7 @@ try {
   await tf('email').fill('practice@example.test')
   await tf('password').fill(tpw)
   await tb('Log in').click()
+  await therapist.locator('.workspace-nav a[href="#profile"]').click()
   for (const [k, v] of Object.entries({
     qualification: 'Demo',
     languages: 'English',
@@ -165,6 +170,7 @@ try {
     await tf(k).fill(v)
   await tb('Publish profile').click()
   await therapist.getByText('View /sample-practice').waitFor()
+  await therapist.locator('.workspace-nav a[href="#hours"]').click()
   await tb('Save hours & reset individual blocks').click()
   await tb('Block slot').waitFor()
   assert(
@@ -197,7 +203,7 @@ try {
   await field('email').fill('visitor@example.test')
   await field('password').fill(pw)
   await button('Log in').click()
-  await page.getByText(/No appointments/).waitFor()
+  await page.getByText(/No upcoming appointments/).waitFor()
   await open('sample-practice')
   await field('city').fill('Demo')
   await field('age').fill('30')
@@ -208,6 +214,7 @@ try {
   await accessibility(page)
   await button('Reserve & continue to payment').click()
   await button('Simulate payment / use credit').click()
+  await page.locator('.workspace-nav a[href="#billing"]').click()
   await page.getByText('Download invoice').waitFor()
   const [download] = await Promise.all([
     page.waitForEvent('download'),
@@ -217,12 +224,16 @@ try {
   await fits()
   await accessibility(page)
   await therapist.reload()
-  await therapist.getByText('Write note').click()
+  await therapist.locator('.workspace-nav a[href="#appointments"]').click()
+  await therapist.getByText('Session notes & history').first().click()
+  await therapist.getByText('Write note').first().click()
   await tf('body').last().fill('Private example only')
   await tb('Save note').click()
+  await therapist.getByText('Session notes & history').first().click()
   await therapist.getByText('Private example only').first().waitFor()
-  await therapist.getByText('Practice chat').click()
-  await page.getByText('Practice chat').click()
+  await therapist.locator('.workspace-nav a[href="#messages"]').click()
+  await page.locator('.workspace-nav a[href="#messages"]').click()
+  await page.getByText('Practice chat').waitFor()
   await field('body').fill('Hello practice')
   await button('Send').click()
   await therapist.getByText(/Hello practice/).waitFor()
@@ -231,13 +242,18 @@ try {
   await tb('Send').click()
   await page.getByText(/Welcome visitor/).waitFor()
   await page.reload()
+  await page.locator('.workspace-nav a[href="#billing"]').click()
   await page.getByText('Download invoice').waitFor()
+  await page.locator('.workspace-nav a[href="#appointments"]').click()
+  await page.getByText('Session notes').first().click()
   assert.equal(await page.getByText('Private example only').count(), 0)
   console.log('Two-browser chat and private note exclusion passed')
+  await therapist.locator('.workspace-nav a[href="#clients"]').click()
   await therapist.getByRole('link', { name: 'Demo Visitor' }).click()
   await therapist.getByText('Client record').waitFor()
   await therapist.getByRole('link', { name: 'Invoice', exact: true }).waitFor()
   await therapist.getByText('All clients').click()
+  await therapist.locator('.workspace-nav a[href="#overview"]').click()
   await therapist.getByText('Compare plans').click()
   await tf('plan').selectOption('Practice')
   await accessibility(therapist)

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { api } from '../api'
-import { path } from './utils'
+import { path, local } from './utils'
 import { Booking } from './Schedule'
 import SearchBar from '../components/searchbar'
 export function Directory({ user }) {
@@ -51,48 +51,101 @@ export function Directory({ user }) {
     }
   }, [search])
   return (
-    <>
+    <div className={search ? 'directory' : 'practice-page'}>
       {search && (
         <>
-          <h1>Find your therapist</h1>
-          <div style={{ paddingTop: 65 }}>
-            <SearchBar />
+          <header className="directory-heading">
+            <h1>Find your therapist</h1>
+            <p>
+              Explore available practices and choose a session that suits you.
+            </p>
+          </header>
+          <SearchBar />
+          <div className="directory-results">
+            <h2>
+              {data
+                ? data.length +
+                  ' ' +
+                  (data.length === 1 ? 'practice' : 'practices')
+                : 'Available practices'}
+            </h2>
+            <a href="/search">Reset filters</a>
           </div>
-          <a href="/search">Reset filters</a>
         </>
       )}
-      {(error && (
+      {error ? (
         <p role="alert">
           {error}{' '}
           <button onClick={() => location.reload()}>Retry search</button>
         </p>
-      )) ||
-        (!data
-          ? 'Searching…'
-          : !data.length
-            ? 'No matching profiles. Try fewer filters.'
-            : data.map((p) => (
-                <section key={p.slug}>
-                  {search ? <h2>{p.name}</h2> : <h1>{p.name}</h1>}
-                  <p>
-                    {p.qualification} · {p.languages.join(', ')}
-                  </p>
-                  <p>{p.bio}</p>
-                  <strong>{p.specializations.join(' · ')}</strong>
-                  <div className="gridbox">
-                    {p.services.map((s) => (
-                      <article key={s}>
-                        <h3>{s}</h3>₹{p.fee} per session
-                      </article>
-                    ))}
+      ) : !data ? (
+        <p role="status">Searching…</p>
+      ) : !data.length ? (
+        <p>No matching profiles. Try fewer filters.</p>
+      ) : (
+        <div className={search ? 'directory-grid' : 'practice-layout'}>
+          {data.map((p) => (
+            <div className="practice-item" key={p.slug}>
+              <section className="practice-card">
+                <header className="practice-heading">
+                  <span className="practice-avatar" aria-hidden="true">
+                    {p.name
+                      .replace(/^Dr\.\s*/i, '')
+                      .split(/\s+/)
+                      .map((n) => n[0])
+                      .slice(0, 2)
+                      .join('')}
+                  </span>
+                  <div>
+                    {search ? <h2>{p.name}</h2> : <h1>{p.name}</h1>}
+                    <small>
+                      {p.qualification} · {p.languages.join(', ')}
+                    </small>
                   </div>
-                  {search ? (
-                    <a href={'/' + p.slug}>View practice →</a>
-                  ) : (
-                    <Booking p={p} user={user} />
-                  )}
+                </header>
+                <p>{p.bio}</p>
+                <div className="practice-tags">
+                  {p.specializations.map((s, i) => (
+                    <span key={i}>{s}</span>
+                  ))}
+                </div>
+                <p className="practice-services">
+                  <strong>Services</strong>
+                  <br />
+                  {p.services.join(' · ')}
+                </p>
+                <div className="practice-fee">
+                  <strong>₹{p.fee}</strong>
+                  <span>
+                    {' '}
+                    / session{p.duration ? ' · ' + p.duration + ' min' : ''}
+                  </span>
+                </div>
+                {search && (
+                  <>
+                    <p className="practice-availability">
+                      {p.times?.find((t) => Number(t) > Date.now())
+                        ? 'Next available: ' +
+                          local(p.times?.find((t) => Number(t) > Date.now()))
+                        : p.times
+                          ? 'No upcoming availability'
+                          : 'Availability shown on profile'}
+                    </p>
+                    <a href={'/' + p.slug} className="portal-action">
+                      View practice →
+                    </a>
+                  </>
+                )}
+              </section>
+              {!search && (
+                <section className="booking-card">
+                  <Booking p={p} user={user} />
                 </section>
-              )))}
-    </>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }
