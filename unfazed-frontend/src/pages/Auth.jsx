@@ -13,6 +13,53 @@ export function Auth() {
     set(r.demoCode ? 'Local demo inbox · ' + r.demoCode : r.message)
     go('verify')
   }
+  const [email, remember] = useState('')
+  if (step === 'forgot' || step === 'reset') {
+    const reset = step === 'reset'
+    return (
+      <section style={{ maxWidth: 500, margin: '4vh auto' }}>
+        <h1>{reset ? 'Choose a new password' : 'Forgot your password?'}</h1>
+        <p role="status">{reset ? hint : 'Enter your account email to receive a six-digit reset code.'}</p>
+        <Form key={step} label={reset ? 'Reset password' : 'Send reset code'}
+          save={async (data) => {
+            if (!reset) {
+              const result = await api('/auth/forgot-password', data)
+              remember(data.email.trim())
+              set(result.message)
+              go('reset')
+              return
+            }
+            if (data.password !== data.confirm) throw Error('The passwords do not match.')
+            const result = await api('/auth/reset-password', {
+              email, otp: data.otp, password: data.password,
+            })
+            set(result.message)
+            go('login')
+          }}>
+          <label>Email
+            <input name="email" type="email" autoComplete="username" defaultValue={email}
+              required maxLength={254} readOnly={reset} />
+          </label>
+          {reset && <>
+            <label>Six-digit code · expires in 10 minutes
+              <input required name="otp" pattern="[0-9]{6}" maxLength={6}
+                inputMode="numeric" autoComplete="one-time-code" />
+            </label>
+            <label>New password · 12 characters minimum
+              <input required name="password" type="password" minLength={12} autoComplete="new-password" />
+            </label>
+            <label>Confirm new password
+              <input required name="confirm" type="password" minLength={12} autoComplete="new-password" />
+            </label>
+          </>}
+        </Form>
+        {reset && <p><button type="button" onClick={() => go('forgot')}>
+          Change email or resend after 60 seconds
+        </button></p>}
+        <a href={'/login' + location.search}>Back to login</a>
+      </section>
+    )
+  }
   const label = verify ? 'Verify email' : register ? 'Create account' : 'Log in'
   return (
     <section style={{ maxWidth: 500, margin: '4vh auto' }}>
@@ -90,6 +137,9 @@ export function Auth() {
           </>
         )}
       </Form>
+      {step === 'login' && (
+        <p><button type="button" onClick={() => go('forgot')}>Forgot password?</button></p>
+      )}
       {verify && (
         <Form
           label="Resend after 60 seconds"
@@ -110,3 +160,4 @@ export function Auth() {
     </section>
   )
 }
+

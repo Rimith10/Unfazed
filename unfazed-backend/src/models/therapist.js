@@ -2,6 +2,13 @@ const mongoose = require('mongoose')
 
 const therapistSchema = new mongoose.Schema(
   {
+    sessionVersion: { type: Number, default: 0 },
+    recovery: {
+      type: new mongoose.Schema({
+        digest: String, sent: Number, expires: Number, attempts: Number,
+      }, { _id: false }),
+      select: false,
+    },
     betaExpiresAt: { type: Date, select: false },
     space: { type: String, select: false, index: true },
     plan: String,
@@ -103,6 +110,7 @@ const therapistSchema = new mongoose.Schema(
 
     toJSON: {
       transform: function (doc, ret) {
+        delete ret.recovery
         delete ret.password_hash
         return ret
       },
@@ -111,3 +119,4 @@ const therapistSchema = new mongoose.Schema(
 )
 
 module.exports = mongoose.model('Therapist', therapistSchema)
+

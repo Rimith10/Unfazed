@@ -32,7 +32,7 @@ module.exports = function listen(app, port, host, tls) {
           isEmailVerified: true,
           ...(token.scope ? { space: token.scope } : {}),
         })
-        if (!user) return deny()
+        if (!user || (token.version ?? 0) !== (user.sessionVersion ?? 0)) return deny()
         socket.data.uid = user.id
         socket.data.until = token.until
         return next()
@@ -71,3 +71,4 @@ module.exports = function listen(app, port, host, tls) {
   app.locals.changed = (...ids) => io.to(ids).emit('messages')
   return server.listen(port, host)
 }
+

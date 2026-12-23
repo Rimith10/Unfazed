@@ -175,6 +175,7 @@ async function loginTherapist(req, res) {
       {
         id: therapist._id.toString(),
         role: therapist.role,
+        version: therapist.sessionVersion || 0,
       },
       process.env.JWT_SECRET,
       {
@@ -247,3 +248,4 @@ module.exports = {
   loginTherapist,
   logoutTherapist,
 }
+

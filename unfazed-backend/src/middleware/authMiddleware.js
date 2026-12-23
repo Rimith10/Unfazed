@@ -26,6 +26,7 @@ async function protect(req, res, next) {
       !therapist ||
       !therapist.isActive ||
       !therapist.isEmailVerified ||
+      (decoded.version ?? 0) !== (therapist.sessionVersion ?? 0) ||
       decoded.role !== therapist.role
     ) {
       return res.status(401).json({
@@ -54,3 +55,4 @@ async function protect(req, res, next) {
 }
 
 module.exports = protect
+

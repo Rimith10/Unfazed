@@ -166,7 +166,7 @@ app.post('/api/socket-ticket', protect, (req, res) => {
   ).exp
   const until = Math.min(remaining, req.accessExpires || remaining)
   const ticket = require('jsonwebtoken').sign(
-    { id: user.id, role: user.role, scope: req.scope, until },
+    { id: user.id, role: user.role, scope: req.scope, version: user.sessionVersion || 0, until },
     process.env.JWT_SECRET,
     { audience: 'chat-only', expiresIn: '30s' },
   )

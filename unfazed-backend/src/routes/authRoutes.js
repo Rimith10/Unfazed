@@ -106,6 +106,20 @@ router.post(
 
 router.post('/logout', logoutTherapist)
 
+const recovery = require('../controllers/passwordReset')
+const resetEmail = [
+  body('email').isString().bail().trim().isLength({ max: 254 }).isEmail(),
+  (req, res, next) => {
+    if (!require('express-validator').validationResult(req).isEmpty())
+      return res.status(400).json({ field: 'email', message: 'Enter a valid email address.' })
+    next()
+  },
+]
+router.post('/forgot-password', otpLimiter, resetEmail, account, recovery.requestReset)
+router.post('/reset-password', verifyLimiter, resetEmail, account, (req, res, next) =>
+  recovery.reset(req, res).catch(next),
+)
+
 // OTP routes
 
 router.post('/send-otp', otpLimiter, pending, account, sendOTP)
@@ -113,3 +127,4 @@ router.post('/send-otp', otpLimiter, pending, account, sendOTP)
 router.post('/verify-otp', verifyLimiter, pending, account, verifyOTP)
 
 module.exports = router
+
