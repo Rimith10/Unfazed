@@ -5,7 +5,7 @@ import { Form } from './Form'
 import { io } from 'socket.io-client'
 export function Chat({ slug, client = '', expanded = false }) {
   const [typing, show] = useState(false),
-    open = useRef(expanded),
+    panel = useRef(null),
     last = useRef(0)
   const [messages, set] = useState([]),
     [error, fail] = useState('')
@@ -39,14 +39,6 @@ export function Chat({ slug, client = '', expanded = false }) {
           if (active) {
             set(rows)
             fail('')
-            if (
-              open.current &&
-              rows.some(
-                (m) =>
-                  !m.readAt && m.from === (client ? 'client' : 'therapist'),
-              )
-            )
-              api('/read', { slug, client }).catch((e) => fail(e.message))
           }
         })
         .catch((e) => fail(e.message))
@@ -63,15 +55,33 @@ export function Chat({ slug, client = '', expanded = false }) {
       socket.disconnect()
     }
   }, [slug, client])
+  const sender = client ? 'therapist' : 'client'
+  useEffect(() => {
+    const element = panel.current
+    const ids = messages.filter(m => m.from !== sender && !m.readAt).map(m => m._id)
+    if (!ids.length) return
+    let pending = false
+    function markRead() {
+      if (pending || !element.open || document.visibilityState !== 'visible') return
+      pending = true
+      api('/read', { slug, client, ids }).catch((e) => {
+        pending = false
+        fail(e.message)
+      })
+    }
+    element.addEventListener('toggle', markRead)
+    document.addEventListener('visibilitychange', markRead)
+    markRead()
+    return () => {
+      element.removeEventListener('toggle', markRead)
+      document.removeEventListener('visibilitychange', markRead)
+    }
+  }, [messages, sender, slug, client])
   return (
     <details
+      ref={panel}
       className="practice-chat"
       open={expanded || undefined}
-      onToggle={(e) => {
-        open.current = e.currentTarget.open
-        if (open.current)
-          api('/read', { slug, client }).catch((e) => fail(e.message))
-      }}
     >
       <summary>Practice chat</summary>
       <div role="log">
@@ -80,7 +90,7 @@ export function Chat({ slug, client = '', expanded = false }) {
               <p
                 className={
                   'chat-message ' +
-                  (m.from === (client ? 'therapist' : 'client')
+                  (m.from === sender
                     ? 'chat-own'
                     : 'chat-other')
                 }
@@ -88,12 +98,12 @@ export function Chat({ slug, client = '', expanded = false }) {
               >
                 <strong>{m.from}</strong> · {local(m.sent)}
                 <br />
-                {m.body} {m.readAt && <small>✓ Read</small>}
+                {m.body} {m.from === sender && <small>{m.readAt ? '✓✓ Read' : '✓ Sent'}</small>}
               </p>
             ))
           : 'No messages yet.'}
       </div>
-      {typing && <small>Typing…</small>}
+      {typing && <small role="status">Typing…</small>}
       {error}
       <Form
         label="Send"

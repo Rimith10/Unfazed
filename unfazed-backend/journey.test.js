@@ -215,11 +215,14 @@ test('Unfazed journey', async (t) => {
     )
   ).body
   assert.equal(messages[0].body, 'Demo message')
+  await c.post('/api/chat').send({ slug: me.slug, body: 'Later message' }).expect(200)
   await a
     .post('/api/read')
-    .send({ slug: me.slug, client: messages[0].client })
+    .send({ slug: me.slug, client: messages[0].client, ids: [messages[0]._id] })
     .expect(200)
-  assert((await c.get('/api/chat?slug=' + me.slug)).body[0].readAt)
+  const receipts = (await c.get('/api/chat?slug=' + me.slug)).body
+  assert(receipts[0].readAt)
+  assert(!receipts[1].readAt)
   assert.equal(
     (await a.get('/api/desk')).body[0].clients[0].answers[0].value,
     'Alex',
@@ -440,3 +443,4 @@ test('Unfazed journey', async (t) => {
   await a.get(auth + 'me').expect(401)
   await post('login', d).expect(401)
 })
+

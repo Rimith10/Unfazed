@@ -567,8 +567,13 @@ router.get('/chat', async (req, res) => {
 })
 router.post('/read', async (req, res) => {
   const { p, client } = await thread(req)
+  // Older clients omit ids. New clients acknowledge only messages already displayed.
+  const ids = req.body.ids
+  check(ids === undefined || Array.isArray(ids), 'Invalid message list')
+  const seen = ids && new Set(ids)
   const unread = p.messages.filter(
-    (m) => m.client === client && m.from !== req.user.role && !m.readAt,
+    (m) => m.client === client && m.from !== req.user.role && !m.readAt &&
+      (!seen || seen.has(m.id)),
   )
   if (unread.length) {
     for (const m of unread) m.readAt = new Date()
@@ -708,3 +713,4 @@ router.get('/analytics', async ({ user }, res) => {
   })
 })
 module.exports = { router, Practice, User, check, text }
+
