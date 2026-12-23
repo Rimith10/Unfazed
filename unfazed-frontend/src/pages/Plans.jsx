@@ -5,6 +5,8 @@ import { Form } from './Form'
 export function Plans({ user }) {
   const [plans, set] = useState([]),
     [error, fail] = useState('')
+  const [confirming, confirm] = useState(false)
+  const current = user?.profile?.plan || 'Starter'
   useEffect(() => {
     api('/plans')
       .then(set)
@@ -18,10 +20,34 @@ export function Plans({ user }) {
         {plans.map((p) => (
           <article key={p.name}>
             <h2>{p.name}</h2>
+            {user?.profile && p.name === current && <strong>Current plan · </strong>}
             <strong>₹{p.monthly} / month</strong>
             <p>{p.clients} active clients</p>
             {p.templates && <p>SOAP & DAP templates</p>}
             {p.analytics && <p>Practice analytics</p>}
+            {user?.academicUpgrade && p.name === 'Practice' && (
+              <>
+                <p>Student simulation · ₹0 charged. No recurring payments.</p>
+                {current === 'Practice' ? (
+                  <a href="/dashboard">View practice analytics</a>
+                ) : current === 'Starter' && (
+                  confirming ? (
+                    <Form
+                      label="Confirm upgrade · ₹0"
+                      save={async () => {
+                        await api('/plan', { plan: p.name, confirmSimulation: true })
+                        location.assign('/dashboard')
+                      }}
+                    >
+                      <p>Activate Practice on this account? Your existing clients and appointments stay unchanged.</p>
+                      <button type="button" onClick={() => confirm(false)}>Cancel</button>
+                    </Form>
+                  ) : (
+                    <button type="button" onClick={() => confirm(true)}>Upgrade to Practice</button>
+                  )
+                )}
+              </>
+            )}
           </article>
         ))}
       </div>
@@ -87,3 +113,4 @@ export function Analytics() {
     </section>
   )
 }
+

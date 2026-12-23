@@ -621,8 +621,16 @@ async function capacity(p) {
   )
 }
 router.post('/plan', async (req, res) => {
-  check(req.app.locals.demo && req.user.role === 'therapist', 'Demo only', 403)
+  const { demo, academicRelease } = req.app.locals
+  check(req.user.role === 'therapist' && (demo || academicRelease),
+    'Plan changes unavailable', 403)
   const plan = text(req.body.plan)
+  if (academicRelease) {
+    check(plan === 'Practice' && req.body.confirmSimulation === true,
+      'Please confirm the simulated Practice upgrade.', 400)
+    check(!req.user.plan || ['Starter', 'Practice'].includes(req.user.plan),
+      'Plan change unavailable', 403)
+  }
   check(await Tier.exists({ name: plan }))
   req.user.plan = plan
   await req.user.save()
