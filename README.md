@@ -1,17 +1,26 @@
 # Unfazed · Serenity
 
-A fictional Indian therapy practice demo. Never enter real clinical, identity or payment information. The seven module branches are cumulative. Use **final-audit** for the integrated version.
+**Web Development Major Project · Rimith S Jain**
 
-[Installation](INSTALL.md) · [Testing and walkthrough](TESTING.md) · [Requirement audit](COMPLETION.md) · [Status](STATUS.md)
+[Open Unfazed](https://unfazed-serenity.vercel.app/) · [Release configuration](RELEASE.md) · [Submission source](https://github.com/Rimith10/Unfazed/tree/final-release)
 
-## Public link beta
+Unfazed is a student project for scheduling and managing fictional therapy appointments. The hosted version uses the **final-release** branch. Use an email you control for verification, fictional practice and client information, and Razorpay test instruments only. No real clinical care, payments or tax invoices are provided.
 
-See [BETA.md](BETA.md) for anonymous access and workspace limits, local feedback review and the future Vercel, Render and Atlas setup. Anyone with the future link can start on the homepage and switch between fictional roles in a private 12-hour browser workspace. Refresh preserves the workspace. Exit demo starts fresh. Nothing has been published. The dedicated beta uses fictional role switching and a persistent feedback database. The separate academic review build below retains signup and local OTP testing.
+## Reviewer walkthrough
 
-    npm.cmd run build --prefix unfazed-frontend
-    npm.cmd run beta --prefix unfazed-backend
+1. Register as a therapist and verify your email. Complete the fictional practice profile, publish it and set future availability. Add custom intake questions under Availability.
+2. In a separate browser profile, register as a client with another email. Find the practice, select a time, complete the intake and consent form and reserve a session.
+3. Compare the reservation in the therapist’s Payments tab before and after [Razorpay test checkout](https://razorpay.com/docs/payments/payments/test-card-details/). The payment webhook confirms eligible reservations. Download the itemised test receipt from Billing.
+4. Check the therapist’s weekly and monthly net earnings. Compare the client payment with the platform fee and therapist share. Review chat and shared notes in the client window. Private notes should stay visible only to the therapist.
+5. Compare plans on the [pricing page](https://unfazed-serenity.vercel.app/pricing). The academic Practice upgrade is simulated at ₹0 and enables advanced analytics and note templates.
 
-Open [the local beta](http://127.0.0.1:5280). Use the exact address. Stop with Ctrl+C.
+## Architecture
+
+React and Vite serve the interface on Vercel. The Express backend runs on Render and uses MongoDB Atlas, Socket.IO, Brevo email verification and signed Razorpay test webhooks. Keep secrets in backend environment variables.
+
+## Local review and earlier milestones
+
+The instructions below describe isolated local review modes. For hosted configuration use [RELEASE.md](RELEASE.md). Earlier milestones are documented in [BETA.md](BETA.md), [TESTING.md](TESTING.md) and [COMPLETION.md](COMPLETION.md).
 
 ## Windows quick start
 
@@ -39,7 +48,7 @@ Open [Unfazed](http://localhost:5173) and the [health check](http://localhost:50
 
 Neither demo loads the backend .env. Both display the fictional OTP in a local demo inbox on the verification screen. Payments are simulated, WhatsApp events are queued and subscription changes are simulated. Use the default Vite API URL. Do not expose a demo server to a network.
 
-## Five-minute demo
+## Five-minute local demo
 
 1. Search with just English, then narrow the fee, clear filters and open a profile. Try Cosmos's suggested questions. The landing chart is a sample.
 2. Choose Get Started, select Therapist, and use a unique fictional address at example.test. Choose a password of 12 characters or more, up to 72 UTF-8 bytes. Enter the local code and log in. Seeded accounts have random inaccessible passwords.
@@ -76,7 +85,7 @@ The Chrome suite starts its own isolated servers on ports 5100 and 5273 and requ
 
 The OTP recovery test deliberately causes a delivery error. Do not run the older testEmail, testOtp or testRegister scripts for offline verification. They may send mail or touch a configured database.
 
-## Separate external setup
+## Legacy development server configuration
 
 Use only a dedicated empty project database and approved test accounts. Preserve existing environment files. See both .env.example files. The regular backend **dev** command retains node --watch and uses the configured database and real mail service. It can write data and send mail.
 
@@ -85,6 +94,6 @@ Use only a dedicated empty project database and approved test accounts. Preserve
 - The development server proxies /api and Socket.IO to the local backend. Production uses /api on the frontend origin. The Render Blueprint now starts the public beta API only. Vercel serves the frontend. See [BETA.md](BETA.md) before any future hosted setup.
 - The plan switch is disabled outside the sandbox. Outside the demo an operator assigns a configured plan. WhatsApp is a stub. An unpaid reservation expires after 15 minutes or at the session start, whichever comes first. A late capture is flagged for review. There are no automated refunds, video calls or subscription billing. Invoice GST is a zero-rate training example. See STATUS.md for verification boundaries.
 
-## Updated beta walkthrough
+## Archived beta walkthrough
 
 See [BETA.md](BETA.md) for both local environments and [TESTING.md](TESTING.md) for acceptance checks. Explore as a Client opens discovery. Appointment dates, times and receipts use IST. The dashboard groups appointments by practice and status. Download invoice retrieves the payment receipt. Cosmos AI remains scripted demo help. The academic review server alone offers local self-service deletion for fictional registered accounts.
