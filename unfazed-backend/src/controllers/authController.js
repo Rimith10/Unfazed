@@ -169,7 +169,9 @@ async function loginTherapist(req, res) {
       return begin(therapist, req, res)
     }
 
-    // Generate authentication token
+    // Keep the hosted login cookie and token on the same fixed lifetime.
+    const daySeconds = 24 * 60 * 60
+    const hosted = req.app.locals.academicRelease
 
     const token = jwt.sign(
       {
@@ -179,7 +181,7 @@ async function loginTherapist(req, res) {
       },
       process.env.JWT_SECRET,
       {
-        expiresIn: process.env.JWT_EXPIRES_IN || '1h',
+        expiresIn: hosted ? daySeconds : process.env.JWT_EXPIRES_IN || '1h',
       },
     )
 
@@ -189,7 +191,7 @@ async function loginTherapist(req, res) {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 60 * 60 * 1000,
+      maxAge: (hosted ? daySeconds : 3600) * 1000,
     })
 
     return res.status(200).json({
