@@ -77,7 +77,7 @@ module.exports = async function deleteAccount(req, res) {
       emailChange: undefined,
       sessionVersion: (user.sessionVersion || 0) + 1,
       qualification: '',
-      profileImage: '',
+      profileImage: '', favourites: [],
       services: [],
       languages: [],
       specializations: [],

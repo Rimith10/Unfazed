@@ -6,7 +6,8 @@ import { Intake } from './Intake'
 import { local, clock, reload } from './utils'
 import { Form } from './Form'
 import {
-  zone, dateKey,
+  zone,
+  dateKey,
   groupAvailable,
   monthCells,
   monthOffset,
@@ -14,7 +15,20 @@ import {
 } from './calendar'
 export function Hours({ p }) {
   const h = p.hours || {}
-  const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+  const weekdays = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ]
+  const [extra, periods] = useState(() =>
+    weekdays.map((_, i) =>
+      (h.extra?.[i + 1] || []).map((pair) => pair.map(clock)),
+    ),
+  )
   const [active, setActive] = useState(() => h.days ?? [1, 2, 3, 4, 5])
   return (
     <section>
@@ -25,12 +39,21 @@ export function Hours({ p }) {
           if (!active.length) throw Error('Select at least one working day.')
           const weekly = weekdays.map((name, i) => {
             if (!active.includes(i + 1)) return null
-            const a = d['start' + i], b = d['end' + i]
-            const mins = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))
-            if (mins(b) - mins(a) < Number(d.duration)) throw Error(name + ' must fit at least one session.')
+            const a = d['start' + i],
+              b = d['end' + i]
+            const mins = (t) =>
+              Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))
+            if (mins(b) - mins(a) < Number(d.duration))
+              throw Error(name + ' must fit at least one session.')
             return [a, b]
           })
-          await api('/hours', { weekly, duration: d.duration, buffer: d.buffer, overrides: d.overrides })
+          await api('/hours', {
+            weekly,
+            extra: extra.map((ranges, i) => (weekly[i] ? ranges : [])),
+            duration: d.duration,
+            buffer: d.buffer,
+            overrides: d.overrides,
+          })
           reload()
         }}
       >
@@ -39,22 +62,110 @@ export function Hours({ p }) {
             const on = active.includes(i + 1)
             const range = h.weekly?.[i + 1] ?? [h.start ?? 600, h.end ?? 1020]
             return (
-              <div key={name} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, borderBottom: '1px solid #dce6de', padding: '12px 0' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 138, margin: 0 }}>
-                  <input type="checkbox" checked={on} style={{ width: 19, height: 19, accentColor: '#225740' }}
-                    onChange={() => setActive(on ? active.filter(n => n !== i + 1) : [...active, i + 1])} />
+              <div
+                key={name}
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  gap: 12,
+                  borderBottom: '1px solid #dce6de',
+                  padding: '12px 0',
+                }}
+              >
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    minWidth: 138,
+                    margin: 0,
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    style={{ width: 19, height: 19, accentColor: '#225740' }}
+                    onChange={() =>
+                      setActive(
+                        on
+                          ? active.filter((n) => n !== i + 1)
+                          : [...active, i + 1],
+                      )
+                    }
+                  />
                   {name}
                 </label>
                 {!on && <span>Closed</span>}
-                <div style={{ display: on ? 'grid' : 'none', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', flex: '1 1 270px', gap: 10, minWidth: 0 }}>
+                <div
+                  style={{
+                    display: on ? 'grid' : 'none',
+                    gridTemplateColumns: 'repeat(2,minmax(0,1fr))',
+                    flex: '1 1 270px',
+                    gap: 10,
+                    minWidth: 0,
+                  }}
+                >
                   {['start', 'end'].map((key, j) => (
                     <label key={key} style={{ margin: 0, minWidth: 0 }}>
                       {j ? 'End' : 'Start'}
-                      <input type="time" name={key + i} aria-label={name + ' ' + key}
-                        disabled={!on} required={on} defaultValue={clock(range[j])} style={{ minWidth: 0, width: '100%' }} />
+                      <input
+                        type="time"
+                        name={key + i}
+                        aria-label={name + ' ' + key}
+                        disabled={!on}
+                        required={on}
+                        defaultValue={clock(range[j])}
+                        style={{ minWidth: 0, width: '100%' }}
+                      />
                     </label>
                   ))}
                 </div>
+                {on && (
+                  <div className="periods">
+                    {extra[i].map((pair, k) => (
+                      <div key={k}>
+                        {pair.map((time, j) => (
+                          <label key={j}>
+                            {j ? 'End' : 'Start'} {k + 2}
+                            <input
+                              required
+                              type="time"
+                              value={time}
+                              onChange={(e) => {
+                                const next = structuredClone(extra)
+                                next[i][k][j] = e.target.value
+                                periods(next)
+                              }}
+                            />
+                          </label>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = structuredClone(extra)
+                            next[i].splice(k, 1)
+                            periods(next)
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+                    {extra[i].length < 3 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = structuredClone(extra)
+                          next[i].push(['', ''])
+                          periods(next)
+                        }}
+                      >
+                        + Add working period
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             )
           })}
@@ -102,7 +213,7 @@ export function Hours({ p }) {
             <Choice name="time">
               {p.times.map((t) => (
                 <option key={t} value={t}>
-                  {local(t,'Asia/Kolkata')}
+                  {local(t, 'Asia/Kolkata')}
                 </option>
               ))}
             </Choice>
@@ -229,7 +340,10 @@ export function Booking({ p, user }) {
               return 'Joined. Check your dashboard for openings.'
             }}
           >
-            <label><input type="checkbox" name="emailUpdates"/> Email me when a slot opens</label>
+            <label>
+              <input type="checkbox" name="emailUpdates" /> Email me when a slot
+              opens
+            </label>
           </Form>
         ) : (
           <a href="/login">Client login for waitlist</a>
@@ -237,7 +351,7 @@ export function Booking({ p, user }) {
       </>
     )
   if (user?.role === 'client' && returning === null)
-    return <Loading label="Checking booking details…"/>
+    return <Loading label="Checking booking details…" />
   const calendar = (
     <div className="booking-date-layout">
       <Calendar
@@ -289,7 +403,9 @@ export function Booking({ p, user }) {
   return (
     <div className="booking-flow">
       <h2>Book a consultation</h2>
-      <p>{p.duration} minutes · Times shown in {zone}</p>
+      <p>
+        {p.duration} minutes · Times shown in {zone}
+      </p>
       {user?.role === 'client' ? (
         <Form
           label="Reserve & continue to payment"
@@ -304,7 +420,12 @@ export function Booking({ p, user }) {
                 'This time is no longer available. Please choose another slot.',
               )
             }
-            await api('/book', { ...d, fields: p.fields, slug: p.slug, time: String(slot) })
+            await api('/book', {
+              ...d,
+              fields: p.fields,
+              slug: p.slug,
+              time: String(slot),
+            })
             location.assign('/dashboard#agenda-' + p.slug)
           }}
         >
@@ -318,10 +439,14 @@ export function Booking({ p, user }) {
           </label>
           {calendar}
           <input type="hidden" name="time" value={slot} />
-          <label><input type="checkbox" name="emailUpdates"/> Email me booking, payment and session updates</label>
+          <label>
+            <input type="checkbox" name="emailUpdates" /> Email me booking,
+            payment and session updates
+          </label>
           <p className="booking-notice">
-            Your therapist shares a private video link in Appointments after confirmation. Reserve for up to {p.holdMinutes} minutes. Complete test checkout or
-            redeem a credit to confirm.
+            Your therapist shares a private video link in Appointments after
+            confirmation. Reserve for up to {p.holdMinutes} minutes. Complete
+            test checkout or redeem a credit to confirm.
           </p>
           {!returning && (
             <details open className="booking-intake">
@@ -363,7 +488,10 @@ export function Booking({ p, user }) {
                 History (optional)
                 <textarea maxLength={1500} name="history" />
               </label>
-              <Intake key={JSON.stringify(p.fields)} fields={p.fields || p.questions.map(label => ({label}))}/>
+              <Intake
+                key={JSON.stringify(p.fields)}
+                fields={p.fields || p.questions.map((label) => ({ label }))}
+              />
               <label>
                 <input required type="checkbox" name="consent" /> I consent to
                 processing my information for scheduling and therapy services

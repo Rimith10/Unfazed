@@ -88,6 +88,7 @@ const therapistSchema = new mongoose.Schema(
       default: 0,
     },
 
+    favourites: [String],
     profileImage: {
       type: String,
       default: '',

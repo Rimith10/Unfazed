@@ -194,6 +194,7 @@ app.get('/api/auth/me', protect, (req, res) => {
       canDelete: !!(app.locals.privateReview || app.locals.academicRelease) && !app.locals.beta,
       profile: req.therapist.role === 'therapist' ? req.therapist : undefined,
       role: req.therapist.role,
+      favourites: req.therapist.favourites,
       id: req.therapist._id,
       name: req.therapist.name,
       email: req.therapist.email,

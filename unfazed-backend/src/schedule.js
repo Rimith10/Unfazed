@@ -15,10 +15,11 @@ function slots(p) {
     const override = exceptions?.[date]
     if (override === 'closed' || (!override && !days.includes(day.weekday)))
       continue
-    const [a, b] = override || p.hours.weekly?.[day.weekday] || [start, end]
+    const first = override || p.hours.weekly?.[day.weekday] || [start, end]
+    const ranges = override ? [first] : [first, ...(p.hours.extra?.[day.weekday] || [])]
     // The weekly schedule uses India time, with a fixed UTC offset.
     const base = day.startOf('day').toMillis()
-    for (let j = a; j + duration <= b; j += duration + buffer) {
+    for (const [a,b] of ranges) for (let j = a; j + duration <= b; j += duration + buffer) {
       const ms = base + j * 60000
       if (ms <= now.toMillis() || unavailable.has(ms)) continue
       if (
@@ -95,6 +96,21 @@ function parse(d, check) {
       weekly[day] = [a, b]
     }
   }
+  const extra = {}
+  if(d.extra !== undefined) {
+    check(Array.isArray(d.extra) && d.extra.length===7,'Check additional hours')
+    d.extra.forEach((ranges,i)=>{
+      check(Array.isArray(ranges) && ranges.length<=3 && (!ranges.length || weekly[i+1]),'Check working periods')
+      let end = weekly[i+1]?.[1]
+      extra[i+1]=ranges.map(pair=>{
+        check(Array.isArray(pair)&&pair.length===2&&pair.every(x=>typeof x==='string'),'Check period')
+        const [a,b]=pair.map(minutes)
+        check(a>=end+buffer && b-a>=duration,'Allow a full session and a buffer between periods.')
+        end=b
+        return [a,b]
+      })
+    })
+  }
   const exceptions = {}
   for (const line of (d.overrides || '').trim().split('\n').filter(Boolean)) {
     const [date, a, b, extra] = line.trim().split(/\s+/)
@@ -125,6 +141,7 @@ function parse(d, check) {
     buffer,
     duration,
     ...(d.weekly ? { weekly } : {}),
+    ...(d.extra ? {extra} : {}),
     exceptions,
     blocked: [],
   }

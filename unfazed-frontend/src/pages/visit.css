@@ -1,0 +1,67 @@
+.visit-bar,
+.visit {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  margin: 12px 0 18px;
+}
+.visit {
+  padding: 14px 16px;
+  background: #f2f7f2;
+  border-radius: 14px;
+  font-size: 0.94rem;
+}
+.visit a,
+.visit-bar summary,
+.visit-bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.visit details,
+.alerts[open] {
+  width: 100%;
+  min-width: 0;
+}
+.visit summary,
+.alerts summary {
+  color: #24553f;
+  cursor: pointer;
+  font-weight: 600;
+}
+.visit select {
+  width: 100%;
+  max-width: 100%;
+  padding: 10px;
+  border-radius: 10px;
+}
+.visit button.cancel-visit {
+  background: #962e32;
+  color: white;
+}
+.alerts b {
+  background: #21533e;
+  color: white;
+  border-radius: 18px;
+  padding: 1px 8px;
+}
+.inbox {
+  padding: 14px;
+  border: 1px solid #dae7dd;
+  background: white;
+  border-radius: 16px;
+  margin-top: 10px;
+  max-height: 320px;
+  overflow: auto;
+}
+.inbox div,
+.inbox a {
+  display: block;
+  padding: 10px 0;
+  border-bottom: 1px solid #e3ebe4;
+}
+.inbox small {
+  display: block;
+  color: #53685e;
+}

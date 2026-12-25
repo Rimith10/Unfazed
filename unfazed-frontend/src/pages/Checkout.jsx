@@ -119,6 +119,7 @@ export function Checkout({ s, p }) {
         <Form
           label="Cancel reservation"
           save={async () => {
+            if(!confirm('Release this reservation?'))return 'Reservation kept'
             await api('/release', { id: s._id })
             reload()
           }}

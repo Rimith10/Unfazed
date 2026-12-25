@@ -122,7 +122,7 @@ function AIAssistant({feedback,role}) {
       text.includes('cancel') ||
       text.includes('reschedule')
     ) {
-      return 'Ask your therapist in Practice chat about changes. A therapist can cancel a confirmed booking. Choose another open slot to rebook.'
+      return 'Open Appointments and choose Reschedule or cancel before the start. Moving keeps your payment. A cancelled paid test session returns one practice credit.'
     }
 
     if (

@@ -46,6 +46,7 @@ function Account({ user, beta }) {
           <Form
             label="Permanently delete my account"
             save={async (data) => {
+              if(!confirm('Permanently delete your account? This cannot be undone.'))return 'Account kept'
               await api('/auth/delete', data)
               location.replace('/')
             }}

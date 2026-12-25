@@ -1,3 +1,4 @@
+import {Visit,Centre} from './Visit'
 import { Reviews, SessionTools } from './SessionTools'
 import Loading from '../Loading'
 import { Payments } from './Earnings'
@@ -165,7 +166,7 @@ function Messages({ p, user }) {
               >
                 {p.clients.map((c) => (
                   <option key={c.client} value={c.client}>
-                    {c.name}
+                    {c.name}{p.unreadByClient?.[c.client] ? " ("+p.unreadByClient[c.client]+" unread)" : ""}
                   </option>
                 ))}
               </Choice>
@@ -211,6 +212,7 @@ function Appointment({ s, p, user }) {
       {s.status === 'reserved' && (
         <p>Awaiting payment until {local(s.holdUntil)}</p>
       )}
+      <Visit s={s} p={p} therapist={!!user.profile}/>
       <SessionTools s={s} therapist={!!user.profile}/>
       {!s.payment && !user.profile && <Checkout s={s} p={p} />}
       {s.payment && !user.profile && (
@@ -221,7 +223,7 @@ function Appointment({ s, p, user }) {
             </a>
           ))}
           <a href={'#billing-' + p.slug}>Billing & receipts</a>
-          <a href="#messages">Message therapist</a>
+          <a href="#messages">Message therapist</a><a href="#overview">Back to dashboard</a>
         </div>
       )}
       {!['reserved', 'expired'].includes(s.status) && (
@@ -236,6 +238,7 @@ function Appointment({ s, p, user }) {
           <Form
             label="Update session"
             save={async (d) => {
+              if(d.status==='cancelled'&&!confirm('Cancel this appointment? Any paid session will be returned as credit.'))return 'Kept appointment'
               await api('/outcome', { ...d, id: s._id })
               reload()
             }}
@@ -355,10 +358,11 @@ export function Desk({ user, view }) {
   }, [])
   if (!rows)
     return (
-      err ? <p role="alert">{err}</p> : <Loading label="Loading your workspace…" />
+      err ? <p role="alert">{err}</p> : <><Loading label="Loading your workspace…" /><div className="uf-skeleton" aria-hidden="true"/></>
     )
   return (
     <>
+      <Centre rows={rows} user={user} view={view}/>
       {err && (
         <p role="alert">{err} Showing the last available appointments.</p>
       )}

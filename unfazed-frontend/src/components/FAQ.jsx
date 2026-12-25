@@ -17,7 +17,7 @@ function FAQ({role}) {
     },
     {
       question: 'Can I reschedule my appointment?',
-      answer: 'Rescheduling will depend on your therapist’s availability and cancellation policy.'
+      answer: 'Open Appointments and select Reschedule or cancel before your session starts. Moving keeps your payment. Cancelling a paid test session returns one practice credit.'
     },
     {
       question: 'How can I join Unfazed as a therapist?',

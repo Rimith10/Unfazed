@@ -43,6 +43,7 @@ const SessionNote = {
 const intake = require('./services/intake')
 const revenue = require('./services/revenue')
 const Session = {
+  creditReturned: Boolean,
   meeting: String,
   review: { rating: Number, comment: String, sent: Date },
   emailUpdates: Boolean,
@@ -94,7 +95,7 @@ const published = {
   role: 'therapist',
 }
 const visible =
-  'name qualification bio specializations languages fee services slug'
+  'name profileImage qualification bio specializations languages fee services slug'
 router.get('/profiles', async (req, res) => {
   const { slug, language, fee, when } = req.query
   if (req.scope) await require('./beta').ensure(req)
@@ -167,6 +168,17 @@ router.use((req, res, next) => {
   req.user = req.therapist
   next()
 })
+router.post('/favourite',async ({user,body,scope},res)=>{
+  check(user.role==='client', 'Clients only',403)
+  const slug=text(body.slug)
+  if(body.save===true){
+    check(await User.exists({...published,slug,...(scope?{space:scope}:{})}),'Practice unavailable')
+    check(user.favourites.length<100,'Saved practice limit reached')
+    user.favourites.addToSet(slug)
+  } else user.favourites.pull(slug)
+  await user.save()
+  res.json(user.favourites)
+})
 router.post('/profile', async ({ user, body: d }, res) => {
   check(user.role === 'therapist', 'Therapists only', 403)
   check(
@@ -176,6 +188,10 @@ router.post('/profile', async ({ user, body: d }, res) => {
       +d.fee <= billing.config.maxFee,
     'Enter a valid whole rupee fee',
   )
+  if (d.profileImage !== undefined) {
+    check(typeof d.profileImage==='string' && d.profileImage.length<=40000 && (!d.profileImage || /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(d.profileImage)), 'Choose a smaller photo')
+    user.profileImage=d.profileImage
+  }
   Object.assign(user, {
     bio: text(d.bio, 1500),
     qualification: text(d.qualification, 200),
@@ -266,6 +282,8 @@ router.get('/desk', async ({ user }, res) => {
     rows.push({
       slug: owner.slug,
       owner: owner.name,
+      unread: p.messages.filter(m=>mine(m)&&m.from!==user.role&&!m.readAt).length,
+      unreadByClient: therapist ? p.messages.filter(m=>m.from==="client"&&!m.readAt).reduce((acc,m)=>{acc[m.client]=(acc[m.client]||0)+1;return acc},Object.create(null)) : undefined,
       closed: !owner.isActive,
       ...(therapist
         ? { summary: await revenue(Practice,p._id), fields: intake.fields(p), questions: p.questions, hours: p.hours, times: slots(p) }
@@ -404,6 +422,44 @@ router.post('/client', async ({ user, body: d }, res) => {
   res.json({})
 })
 require('./services/appointments').register(router,{own,Practice,check,text,notices})
+function cancel(p,s){
+  const pay=s.payment && p.payments.find(x=>x.order===s.payment&&x.client===s.client&&x.status==='paid')
+  if(pay && !s.creditReturned && pay.left<pay.units){
+    pay.left++
+    pay.expiry=new Date(Math.max(Number(pay.expiry)||0,Date.now()+billing.config.validDays*86400000))
+    s.creditReturned=true
+    notices.notify(p,s,'One session credit returned')
+  }
+  s.status='cancelled'
+  s.meeting=undefined
+  notices.outcome(p,s)
+  openings(p)
+}
+router.post('/change-session',async ({user,body},res)=>{
+  check(user.role==='client','Clients only',403)
+  const id=text(body.id)
+  const p=await Practice.findOne({'sessions._id':id})
+  const s=p?.sessions.id(id)
+  check(s && s.client===user.id && s.status==='confirmed' && s.time>Date.now() && s.time===body.original,'Appointment unavailable. Refresh your appointments.',409)
+  if(body.action==='cancel') cancel(p,s)
+  else {
+    check(await User.exists({...published,_id:p._id}),'Practice unavailable')
+    const times=p.hours?.duration===s.duration ? slots(p) : []
+    if(body.action==='options') return res.json({times})
+    check(body.action==='move' && times.includes(body.time),'Choose another available time.',409)
+    const payment=p.payments.find(x=>x.order===s.payment)
+    check(!payment || payment.units===1 || payment.expiry>body.time,'Choose a date before package expiry')
+    p.events=p.events.filter(e=>e.session!==s.id || e.due<=Date.now())
+    s.time=body.time
+    s.buffer=p.hours.buffer
+    s.meeting=undefined
+    notices.notify(p,s,'Appointment rescheduled')
+    if(s.time-Date.now()>86400000) notices.notify(p,s,'Session in 24 hours',s.time-86400000)
+    openings(p)
+  }
+  await p.save()
+  res.json({credit:!!s.creditReturned})
+})
 router.post('/outcome', async ({ user, body: d }, res) => {
   const p = await own(user),
     s = p.sessions.id(text(d.id))
@@ -417,6 +473,7 @@ router.post('/outcome', async ({ user, body: d }, res) => {
     d.status === 'cancelled' || s.time <= Date.now(),
     'Session has not started yet',
   )
+  if(d.status==='cancelled'){ cancel(p,s); await p.save(); return res.json({}) }
   s.status = d.status
   s.meeting = undefined
   notices.outcome(p, s)
