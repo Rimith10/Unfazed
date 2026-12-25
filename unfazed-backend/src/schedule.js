@@ -6,6 +6,7 @@ function expired(s) {
 function slots(p) {
   if (!p?.hours) return []
   const { days, start, end, duration, buffer, exceptions, blocked } = p.hours
+  const unavailable = new Set(blocked)
   const now = DateTime.now().setZone(zone),
     result = []
   for (let i = 0; i < 42; i++) {
@@ -15,10 +16,11 @@ function slots(p) {
     if (override === 'closed' || (!override && !days.includes(day.weekday)))
       continue
     const [a, b] = override || p.hours.weekly?.[day.weekday] || [start, end]
-    const base = day.startOf('day')
+    // The weekly schedule uses India time, with a fixed UTC offset.
+    const base = day.startOf('day').toMillis()
     for (let j = a; j + duration <= b; j += duration + buffer) {
-      const ms = base.plus({ minutes: j }).toMillis()
-      if (ms <= now.toMillis() || blocked.includes(ms)) continue
+      const ms = base + j * 60000
+      if (ms <= now.toMillis() || unavailable.has(ms)) continue
       if (
         !p.sessions.some(
           (s) =>
@@ -35,15 +37,13 @@ function slots(p) {
 }
 function matches(times, when, tz = zone) {
   const today = DateTime.now().setZone(tz)
-  return times.some((t) => {
-    const day = DateTime.fromMillis(t, { zone: tz })
-    return {
-      Today: day.hasSame(today, 'day'),
-      Tomorrow: day.hasSame(today.plus({ days: 1 }), 'day'),
-      Weekends: day.weekday >= 6,
-      'This Week': day.hasSame(today, 'week'),
-    }[when]
-  })
+  if (when === 'Weekends')
+    return times.some(t => DateTime.fromMillis(t, { zone: tz }).weekday >= 6)
+  const unit = when === 'This Week' ? 'week' : 'day'
+  const start = (when === 'Tomorrow' ? today.plus({days:1}) : today).startOf(unit)
+  const low = start.toMillis()
+  const high = start.plus({[unit]:1}).toMillis()
+  return times.some(t => t >= low && t < high)
 }
 function parse(d, check) {
   const weekly = {}

@@ -3,15 +3,16 @@ import { api } from '../api'
 import { useState, useEffect } from 'react'
 import { Leaf, Menu, X } from 'lucide-react'
 
-function Navbar({ beta = false }) {
+function Navbar({ beta = false, ready = true }) {
   const [open, setOpen] = useState(false)
 
   const [signed, setSigned] = useState(false)
   useEffect(() => {
+    if (!ready) return
     api('/auth/me')
       .then(() => setSigned(true))
       .catch(() => setSigned(false))
-  }, [])
+  }, [ready])
   const links = [
     { name: 'Find a Therapist', href: '#search' },
     { name: 'How It Works', href: '#how-it-works' },

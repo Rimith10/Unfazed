@@ -1,3 +1,4 @@
+import picture from '../assets/optimized/wellness.webp'
 import { motion, useReducedMotion } from 'motion/react'
 import { ArrowRight, Leaf } from 'lucide-react'
 
@@ -12,11 +13,9 @@ function Wellness() {
 
       {/* Background illustration */}
 
-      <div
-        className="absolute inset-0 bg-cover bg-[70%_center] lg:bg-center"
-        style={{
-          backgroundImage: "url('/images/wellness.png')"
-        }}
+      <img
+        src={picture} alt="" loading="lazy"
+        className="absolute inset-0 h-full w-full object-cover object-[70%_center] lg:object-center"
       />
 
       {/* Soft background gradient */}

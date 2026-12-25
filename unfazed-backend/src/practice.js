@@ -128,13 +128,19 @@ router.get('/profiles', async (req, res) => {
     .collation({ locale: 'en', strength: 2 })
     .sort({ name: 1 })
   const result = []
+  const schedules = new Map()
+  if ((when || slug) && people.length) {
+    const columns = 'hours sessions.time sessions.status sessions.duration sessions.buffer sessions.holdUntil'
+    const practices = await Practice.find({ _id: { $in: people.map(u => u._id) } })
+      .select(slug ? columns + ' questions intakeFields' : columns)
+      .lean()
+    for (const p of practices) schedules.set(String(p._id), p)
+  }
   for (const u of people) {
     const { _id, ...profile } = u
     if (when || slug) {
-      const p = await Practice.findById(_id)
-        .select('hours questions intakeFields sessions.time sessions.status sessions.duration sessions.buffer sessions.holdUntil')
-        .lean(),
-        times = slots(p)
+      const p = schedules.get(String(_id))
+      const times = slots(p)
       if (when && !matches(times, when, req.query.tz)) continue
       if (slug)
         Object.assign(profile, {
@@ -248,8 +254,12 @@ router.get('/desk', async ({ user }, res) => {
         ],
       })
   const rows = []
+  const owners = therapist ? [user] : await User.find({ _id: { $in: practices.map(p=>p._id) } })
+    .select('name slug isActive').lean()
+  const byId = new Map(owners.map(owner=>[String(owner._id),owner]))
   for (const p of practices) {
-    const owner = await User.findById(p.id)
+    const owner = byId.get(p.id)
+    if (!owner) continue
     const mine = (s) => therapist || s.client === user.id
     rows.push({
       slug: owner.slug,

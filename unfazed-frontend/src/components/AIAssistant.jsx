@@ -1,3 +1,4 @@
+import picture from '../assets/optimized/aura.webp'
 import { useState, useEffect, useRef } from 'react'
 import {
   X,
@@ -280,7 +281,7 @@ function AIAssistant({feedback}) {
                 <div className="relative">
 
                   <img
-                    src="/images/aura.png"
+                    src={picture}
                     alt="Cosmos"
                     className="w-14 h-14 rounded-full object-cover bg-sage border-2 border-white/40"
                   />
@@ -361,7 +362,7 @@ function AIAssistant({feedback}) {
                   {message.sender === 'bot' && (
 
                     <img
-                      src="/images/aura.png"
+                      src={picture}
                       alt=""
                       className="w-9 h-9 rounded-full object-cover bg-sage shrink-0"
                     />
@@ -398,7 +399,7 @@ function AIAssistant({feedback}) {
                   >
 
                     <img
-                      src="/images/aura.png"
+                      src={picture}
                       alt=""
                       className="w-9 h-9 rounded-full object-cover bg-sage"
                     />
@@ -549,7 +550,7 @@ function AIAssistant({feedback}) {
           <div className="relative">
 
             <motion.img
-              src="/images/aura.png"
+              src={picture}
               alt=""
               animate={
                 reduceMotion

@@ -11,7 +11,7 @@ const client = axios.create({
 export async function api(path, data) {
   try {
     return (
-      await (data === undefined ? client.get(path) : client.post(path, data))
+      await (data === undefined ? client.get(path, { timeout: ['/mode','/auth/me','/profiles'].includes(path.split('?')[0]) ? 90000 : 20000 }) : client.post(path, data))
     ).data
   } catch (e) {
     const r = e.response?.data
@@ -26,3 +26,4 @@ export async function api(path, data) {
     )
   }
 }
+

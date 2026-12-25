@@ -1,0 +1,17 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const { Settings } = require('luxon')
+const { matches } = require('./src/schedule')
+test('Local date filters respect daylight saving, midnight and Monday boundaries', t => {
+  const saved = Settings.now
+  t.after(() => { Settings.now = saved })
+  Settings.now = () => Date.parse('2026-03-08T12:00:00Z')
+  const check = (when, iso) => matches([Date.parse(iso)], when, 'America/New_York')
+  assert.equal(check('Today','2026-03-08T04:59:59Z'), false)
+  assert.equal(check('Today','2026-03-08T05:00:00Z'), true)
+  assert.equal(check('Today','2026-03-09T04:00:00Z'), false)
+  assert.equal(check('Tomorrow','2026-03-09T04:00:00Z'), true)
+  assert.equal(check('Weekends','2026-03-09T03:59:59Z'), true)
+  assert.equal(check('This Week','2026-03-09T03:59:59Z'), true)
+  assert.equal(check('This Week','2026-03-09T04:00:00Z'), false)
+})

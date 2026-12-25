@@ -3,6 +3,7 @@ import { api } from '../api'
 import { path, local } from './utils'
 import { zone } from './calendar'
 import { Booking } from './Schedule'
+import Loading from '../Loading'
 import SearchBar from '../components/searchbar'
 export function Directory({ user }) {
   const search = path === 'search'
@@ -32,11 +33,12 @@ export function Directory({ user }) {
       .catch((e) => fail(e.message))
   }, [search])
   useEffect(() => {
-    if (search) return
-    let active = true
+    if (search || !data) return
+    let active = true, pending = false
     const timer = setInterval(() => {
-      if (!document.hidden)
-        api('/profiles?slug=' + encodeURIComponent(path))
+      if (document.hidden || pending) return
+      pending = true
+      api('/profiles?slug=' + encodeURIComponent(path))
           .then((rows) => {
             if (active) {
               set(rows)
@@ -44,12 +46,13 @@ export function Directory({ user }) {
             }
           })
           .catch(() => {})
+          .finally(() => { pending = false })
     }, 20000)
     return () => {
       active = false
       clearInterval(timer)
     }
-  }, [search])
+  }, [search, data])
   return (
     <div className={search ? 'directory' : 'practice-page'}>
       {search && (
@@ -79,7 +82,7 @@ export function Directory({ user }) {
           <button onClick={() => location.reload()}>Retry search</button>
         </p>
       ) : !data ? (
-        <p role="status">Searching…</p>
+        <Loading label="Searching…" />
       ) : !data.length ? (
         <p>No matching profiles. Try fewer filters.</p>
       ) : (
@@ -139,7 +142,7 @@ export function Directory({ user }) {
               </section>
               {!search && (
                 <section className="booking-card">
-                  <Booking p={p} user={user} />
+                  {user === undefined ? <Loading label="Checking booking details…" /> : <Booking p={p} user={user} />}
                 </section>
               )}
             </div>

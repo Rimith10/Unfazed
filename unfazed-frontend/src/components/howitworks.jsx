@@ -1,3 +1,4 @@
+import picture from '../assets/optimized/how-it-works.webp'
 import { motion, useReducedMotion } from 'motion/react'
 
 function HowItWorks() {
@@ -27,7 +28,7 @@ function HowItWorks() {
 
         {/* Illustration */}
         <motion.img
-          src="/images/how-it-works.png"
+          src={picture}
           alt="Therapist listening to a client"
           loading="lazy"
           initial={reduceMotion ? false : { opacity: 0, x: -30 }}

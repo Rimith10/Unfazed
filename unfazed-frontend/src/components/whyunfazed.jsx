@@ -1,3 +1,4 @@
+import picture from '../assets/optimized/why-unfazed.webp'
 import { motion, useReducedMotion } from 'motion/react'
 import { CalendarDays, Lock, Languages, Wallet } from 'lucide-react'
 
@@ -34,11 +35,9 @@ function WhyUnfazed() {
     >
 
       {/* Background illustration */}
-      <div
-        className="hidden lg:block absolute inset-0 bg-cover bg-right"
-        style={{
-          backgroundImage: "url('/images/why-unfazed.png')"
-        }}
+      <img
+        src={picture} alt="" loading="lazy"
+        className="absolute inset-0 h-full w-full object-cover hidden lg:block object-right"
       />
 
       <div className="relative max-w-7xl mx-auto px-6 py-24">
@@ -101,8 +100,8 @@ function WhyUnfazed() {
 
       {/* Mobile illustration */}
       <img
-        src="/images/why-unfazed.png"
-        alt="Paper bird flying above green hills"
+        src={picture}
+        width="1672" height="941" alt="Paper bird flying above green hills"
         loading="lazy"
         className="lg:hidden w-full object-cover"
       />

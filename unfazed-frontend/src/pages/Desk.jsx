@@ -1,3 +1,4 @@
+import Loading from '../Loading'
 import { Payments } from './Earnings'
 import { lazy, Suspense } from 'react'
 import { Choice } from '../Choice'
@@ -341,7 +342,7 @@ export function Desk({ user, view }) {
   }, [])
   if (!rows)
     return (
-      <p role={err ? 'alert' : 'status'}>{err || 'Loading your workspace…'}</p>
+      err ? <p role="alert">{err}</p> : <Loading label="Loading your workspace…" />
     )
   return (
     <>

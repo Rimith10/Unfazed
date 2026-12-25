@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { lazy, Suspense, useState, useEffect } from 'react'
 import { Leaf } from 'lucide-react'
 import { Badge } from './components/Beta'
 import { api } from './api'
@@ -6,7 +6,8 @@ import { path } from './pages/utils'
 import { Auth } from './pages/Auth'
 import { Directory } from './pages/Directory'
 import { Plans } from './pages/Plans'
-import { Dashboard } from './pages/Dashboard'
+import Loading from './Loading'
+const Dashboard = lazy(() => import('./pages/Dashboard').then(m => ({default:m.Dashboard})))
 import './portal.css'
 export default function Portal({ beta }) {
   const [user, set] = useState(),
@@ -70,12 +71,12 @@ export default function Portal({ beta }) {
         ) : (
           <Auth />
         )
-      ) : user === undefined ? (
-        'Loading…'
-      ) : path === 'pricing' ? (
-        <Plans user={user} />
       ) : path === 'dashboard' ? (
-        <Dashboard beta={beta} user={user} />
+        <Suspense fallback={<Loading label="Loading your workspace…" />}>
+          {user === undefined ? <Loading label="Checking your account…" /> : <Dashboard beta={beta} user={user} />}
+        </Suspense>
+      ) : path === 'pricing' ? (
+        user === undefined ? <Loading /> : <Plans user={user} />
       ) : (
         <Directory user={user} />
       )}

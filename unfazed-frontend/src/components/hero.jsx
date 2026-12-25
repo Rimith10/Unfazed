@@ -1,3 +1,4 @@
+import picture from '../assets/optimized/hero.webp'
 import { motion, useReducedMotion } from 'motion/react'
 import { ArrowRight } from 'lucide-react'
 
@@ -8,11 +9,9 @@ function Hero({ academicRelease = false }) {
     <section className="relative min-h-[85vh] flex items-center overflow-hidden">
 
       {/* Background Image */}
-      <div
-        className="absolute inset-0 bg-cover bg-[70%_center] md:bg-center"
-        style={{
-          backgroundImage: "url('/images/hero.png')"
-        }}
+      <img
+        src={picture} alt="" fetchPriority="high"
+        className="absolute inset-0 h-full w-full object-cover object-[70%_center] md:object-center"
       />
 
       {/* Soft overlay */}
