@@ -69,6 +69,7 @@ export function Auth() {
         key={step}
         label={label}
         save={async (data) => {
+          if (step === 'login') data.remember = data.remember === 'on'
           const r = await api('/auth/' + (verify ? 'verify-otp' : step), data)
           if (r.pending) {
             pending(r)
@@ -134,6 +135,12 @@ export function Auth() {
                 autoComplete={register ? 'new-password' : 'current-password'}
               />
             </label>
+            {step === 'login' && (
+              <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
+                <input type="checkbox" name="remember" style={{ accentColor: '#203d30' }} />
+                Remember me
+              </label>
+            )}
           </>
         )}
       </Form>

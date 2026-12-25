@@ -161,12 +161,12 @@ app.post('/api/leave', (req, res) => {
 app.post('/api/demo', beta.limit, beta.enter)
 app.post('/api/socket-ticket', protect, (req, res) => {
   const user = req.therapist
-  const remaining = require('jsonwebtoken').decode(
+  const remaining = req.sessionUntil || require('jsonwebtoken').decode(
     req.cookies.unfazed_token,
   ).exp
   const until = Math.min(remaining, req.accessExpires || remaining)
   const ticket = require('jsonwebtoken').sign(
-    { id: user.id, role: user.role, scope: req.scope, version: user.sessionVersion || 0, until },
+    { id: user.id, role: user.role, scope: req.scope, sid: req.sessionId, version: user.sessionVersion || 0, until },
     process.env.JWT_SECRET,
     { audience: 'chat-only', expiresIn: '30s' },
   )

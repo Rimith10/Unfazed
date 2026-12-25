@@ -169,30 +169,30 @@ async function loginTherapist(req, res) {
       return begin(therapist, req, res)
     }
 
-    // Keep the hosted login cookie and token on the same fixed lifetime.
-    const daySeconds = 24 * 60 * 60
-    const hosted = req.app.locals.academicRelease
+    if (req.app.locals.academicRelease) {
+      await require('../services/sessions').start(req, res, therapist)
+    } else {
+      const token = jwt.sign(
+        {
+          id: therapist._id.toString(),
+          role: therapist.role,
+          version: therapist.sessionVersion || 0,
+        },
+        process.env.JWT_SECRET,
+        {
+          expiresIn: process.env.JWT_EXPIRES_IN || '1h',
+        },
+      )
 
-    const token = jwt.sign(
-      {
-        id: therapist._id.toString(),
-        role: therapist.role,
-        version: therapist.sessionVersion || 0,
-      },
-      process.env.JWT_SECRET,
-      {
-        expiresIn: hosted ? daySeconds : process.env.JWT_EXPIRES_IN || '1h',
-      },
-    )
+      // Store token in HTTP-only cookie
 
-    // Store token in HTTP-only cookie
-
-    res.cookie('unfazed_token', token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: (hosted ? daySeconds : 3600) * 1000,
-    })
+      res.cookie('unfazed_token', token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 3600 * 1000,
+      })
+    }
 
     return res.status(200).json({
       success: true,
@@ -230,7 +230,9 @@ function begin(user, req, res) {
   req.pending = user
   return require('./otpController').sendOTP(req, res)
 }
-function logoutTherapist(req, res) {
+async function logoutTherapist(req, res) {
+  if (req.app.locals.academicRelease)
+    await require('../services/sessions').revoke(req, res)
   res.clearCookie('pending')
 
   res.clearCookie('unfazed_token', {

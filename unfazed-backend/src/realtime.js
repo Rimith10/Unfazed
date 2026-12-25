@@ -33,6 +33,8 @@ module.exports = function listen(app, port, host, tls) {
           ...(token.scope ? { space: token.scope } : {}),
         })
         if (!user || (token.version ?? 0) !== (user.sessionVersion ?? 0)) return deny()
+        if (token.sid && !await require('./services/sessions').active(token.sid, user.id)) return deny()
+        socket.data.sid = token.sid
         socket.data.uid = user.id
         socket.data.until = token.until
         return next()
@@ -44,9 +46,10 @@ module.exports = function listen(app, port, host, tls) {
       }
       await protect(req, { status: () => ({ json: deny }) }, (err) => {
         if (err) return deny()
+        socket.data.sid = req.sessionId
         socket.data.uid = req.therapist.id
         socket.data.until = Math.min(
-          jwt.decode(req.cookies.unfazed_token).exp,
+          req.sessionUntil || jwt.decode(req.cookies.unfazed_token).exp,
           socket.request.accessExpires || Infinity,
         )
         next()
@@ -57,14 +60,19 @@ module.exports = function listen(app, port, host, tls) {
   })
   io.on('connection', (s) => {
     s.join(s.data.uid)
-    const timer = setTimeout(
-      () => s.disconnect(true),
-      Math.max(0, s.data.until * 1000 - Date.now()),
-    )
-    timer.unref()
+    if (s.data.sid) s.join('session:' + s.data.sid)
+    let timer
+    function expire() {
+      const remaining = s.data.until * 1000 - Date.now()
+      if (remaining <= 0) return s.disconnect(true)
+      timer = setTimeout(expire, Math.min(remaining, 2147483647))
+      timer.unref()
+    }
+    expire()
     s.once('disconnect', () => clearTimeout(timer))
   })
   // Invalidation only. Fetch content via authenticated, filtered HTTP.
+  app.locals.disconnectSession = sid => io.in('session:' + sid).disconnectSockets(true)
   app.locals.disconnectUser = id => io.in(id).disconnectSockets(true)
   app.locals.typing = (to, slug, client) =>
     io.to(to).emit('typing', { slug, client })
