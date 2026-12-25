@@ -17,6 +17,7 @@ const Payment = {
   paidAt: Date,
   simulation: Boolean,
   invoicePDF: String,
+  invoiceVersion: Number,
 }
 function configured() {
   const {
@@ -82,6 +83,7 @@ async function settle(p, pay, id) {
   pay.expiry = new Date(Date.now() + config.validDays * 86400000)
   confirm(p, s, pay.order)
   const owner = await require('../models/therapist').findById(p.id)
+  pay.invoiceVersion = 2
   pay.invoicePDF = (await invoice(pay, owner.name, s.name, s)).toString(
     'base64',
   )
@@ -140,42 +142,78 @@ function webhook(Practice) {
   }
 }
 function invoice(pay, owner, client, session) {
-  const pdf = new PDF({ margin: 56 })
+  const pdf = new PDF({ size: 'A4', margin: 0 })
   const result = new Promise((resolve, reject) => {
     const chunks = []
     pdf.on('data', (chunk) => chunks.push(chunk))
     pdf.on('end', () => resolve(Buffer.concat(chunks)))
     pdf.on('error', reject)
   })
-  pdf
-    .fillColor('#203d30')
-    .fontSize(26)
-    .text('Unfazed  /  ' + (pay.simulation ? 'SIMULATED' : 'TEST') + ' invoice')
-  pdf
-    .moveDown()
-    .fontSize(12)
-    .text('Test payment - no real money was charged. No tax credit.')
-  for (const line of [
-    'Receipt ' + pay.id,
-    'Booking ' + pay.session,
-    'Therapist: ' + owner,
-    'Client: ' + client,
-    ...(session
-      ? [
-          new Date(session.time).toLocaleString('en-IN', {
-            timeZone: 'Asia/Kolkata',
-          }) + ' IST',
-          session.service + ' / ' + session.duration + ' min',
-        ]
-      : []),
-    'Status: ' + pay.status + ' / ' + pay.paidAt.toISOString(),
-    'Generated ' + new Date().toISOString(),
-    'Transaction ' + pay.transaction,
-    pay.units + ' sessions x INR ' + pay.rate,
-    'GST ' + config.taxPercent + '% (demo)',
-    'Total INR ' + pay.amount / 100,
-  ])
-    pdf.moveDown().text(line)
+  const green = '#193f34', muted = '#526c62', pale = '#edf4ef'
+  const box = (x,y,w,h,color) => pdf.rect(x,y,w,h).fill(color)
+  const line = (x,y,w) => box(x,y,w,0.7,'#cedbd3')
+  const label = (value,x,y,w,size=11,bold=false,color=green,align='left') => {
+    const str = String(value ?? '-').replace(/[\r\n\t]+/g, ' ')
+    pdf.font(bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(size).fillColor(color)
+    while (size > 8 && pdf.widthOfString(str) > w) pdf.fontSize(--size)
+    pdf.text(str,x,y,{width:w,height:size*1.35,ellipsis:true,align})
+  }
+  const date = value => new Date(value).toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata', day:'2-digit', month:'short', year:'numeric',
+    hour:'2-digit', minute:'2-digit', hour12:false,
+  }) + ' IST'
+  const amount = value => (value/100).toLocaleString('en-IN', {
+    minimumFractionDigits:2, maximumFractionDigits:2,
+  })
+  const field = (key,value,x,y,w) => {
+    label(key,x,y,w,9,true,muted)
+    label(value,x,y+17,w,12,true)
+  }
+  box(0,0,596,9,green)
+  pdf.font('Times-Bold').fontSize(32).fillColor(green).text('Unfazed',44,40)
+  label('PAYMENT RECEIPT',300,42,251,15,true,green,'right')
+  label(pay.simulation ? 'SIMULATION' : 'TEST PAYMENT',300,64,251,9,true,muted,'right')
+  line(44,94,507)
+  field('INVOICE NUMBER',pay.id,44,118,245)
+  field('PAID ON',date(pay.paidAt),313,118,238)
+  field('BILLED TO',client,44,173,245)
+  field('THERAPIST',owner,313,173,238)
+  box(44,231,507,56,pale)
+  field('APPOINTMENT',session ? date(session.time) : '-',56,243,228)
+  field('BOOKING REFERENCE',pay.session,313,243,225)
+  label('SERVICE DETAILS',44,316,200,10,true)
+  label('All amounts in INR',300,316,251,10,false,muted,'right')
+  box(44,338,507,32,green)
+  const columns = [[56,189],[251,44],[306,100],[419,120]]
+  ;['Description','Qty','Unit fee','Amount'].forEach((v,i) =>
+    label(v,columns[i][0],349,columns[i][1],10,true,'white',i ? 'right':'left'))
+  label(session?.service || 'Consultation',56,386,189,12,true)
+  label([session && session.duration + ' min',pay.units > 1 ? 'Session package' : 'Single session'].filter(Boolean).join('  /  '),
+    56,406,189,10,false,muted)
+  ;[pay.units,amount(pay.rate*100),amount(pay.amount)].forEach((v,i) =>
+    label(v,columns[i+1][0],387,columns[i+1][1],11,false,green,'right'))
+  line(44,433,507)
+  const tax = pay.amount - Math.round(pay.rate*100*pay.units)
+  const row = (title,value,y,bold=false) => {
+    label(title,283,y,124,11,bold)
+    label(amount(value),412,y,127,11,bold,green,'right')
+  }
+  row('Subtotal',pay.amount-tax,455)
+  row('GST (' + config.taxPercent + '%)',tax,484)
+  box(271,510,280,36,pale)
+  row('Total paid',pay.amount,522,true)
+  row('Balance due',0,562)
+  box(44,455,78,27,pale)
+  label('PAID',44,464,78,10,true,green,'center')
+  label(pay.simulation ? 'Simulated checkout' : 'Razorpay Test Mode',44,498,216,11,true)
+  label('Transaction ID',44,524,216,10,false,muted)
+  label(pay.transaction,44,541,218,10)
+  line(44,618,507)
+  label('Payment summary',44,643,507,13,true)
+  label('The total includes all client charges. No additional platform fee is due.',44,668,507,11)
+  box(44,731,507,54,pale)
+  label('Student project  /  Test receipt only',57,743,480,10,true)
+  label('No real money was charged. This document cannot be used for tax credit.',57,760,480,10)
   pdf.end()
   return result
 }
@@ -189,3 +227,4 @@ module.exports = {
   config,
   confirm,
 }
+

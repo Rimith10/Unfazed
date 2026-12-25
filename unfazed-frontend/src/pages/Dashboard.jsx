@@ -93,7 +93,7 @@ function Workspace({ user, beta }) {
         ]
       : []),
     ['messages', 'Messages', MessageCircle],
-    ['billing', 'Billing & receipts', Receipt],
+    ['billing', therapist ? 'Payments' : 'Billing & receipts', Receipt],
     ...(therapist ? [['profile', 'Practice profile', UserRound]] : []),
     ['account', 'Account', Settings],
   ]

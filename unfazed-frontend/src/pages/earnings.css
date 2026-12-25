@@ -1,0 +1,13 @@
+.portal .income { min-width: 0; overflow-wrap: anywhere; }
+.income-head, .income .workspace-switch { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.income-head { justify-content:space-between; }
+.portal .income-head h2, .portal .income-head h3 { margin:0; }
+.portal .income .workspace-switch { max-width:100%; margin:8px 0; }
+.income-values { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr)); gap:8px; margin:16px 0; }
+.income-values div { background:#f2f6ef; padding:12px; border-radius:12px; }
+.income-values div:last-child { background:#1f4437; color:white; }
+.income-values dt { font-size:13px; }
+.income-values dd { margin:4px 0 0; font-size:19px; font-weight:600; font-variant-numeric:tabular-nums; }
+.income-tag { font-size:13px; border-radius:12px; padding:5px 10px; background:#e3e8e5; color:#384f44; }
+.tag-Paid { background:#d6eddd; color:#185638; }
+.tag-Unpaid,.tag-Review { background:#ffebca; color:#814614; }

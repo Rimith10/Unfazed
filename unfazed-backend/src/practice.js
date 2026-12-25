@@ -501,7 +501,8 @@ router.get('/invoice/:id', async ({ user, params }, res) => {
     'Invoice unavailable',
     403,
   )
-  const file = pay.invoicePDF
+  // Reissue older test receipts in the new layout without overwriting stored PDFs.
+  const file = pay.invoiceVersion === 2 && pay.invoicePDF
     ? Buffer.from(pay.invoicePDF, 'base64')
     : await billing.invoice(
         pay,

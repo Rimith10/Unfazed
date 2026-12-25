@@ -1,3 +1,5 @@
+import { Payments } from './Earnings'
+import { lazy, Suspense } from 'react'
 import { Choice } from '../Choice'
 import { useState, useEffect } from 'react'
 import { api, base } from '../api'
@@ -9,6 +11,8 @@ import { Notes } from './Notes'
 import { Checkout } from './Checkout'
 import { Questions, Clients } from './Clients'
 import { upcoming } from './workspace'
+
+const Earnings = lazy(() => import('./RevenueChart'))
 
 function Overview({ rows, user }) {
   const appointments = rows.flatMap((p) => p.sessions.map((s) => ({ s, p })))
@@ -64,7 +68,7 @@ function Overview({ rows, user }) {
             <small>Upcoming</small>
             <strong>{next.length}</strong>
           </a>
-          <a href="#appointments">
+          <a href={user.profile ? '#billing' : '#appointments'}>
             <small>Awaiting payment</small>
             <strong>{due.length}</strong>
           </a>
@@ -79,6 +83,11 @@ function Overview({ rows, user }) {
           </a>
         </div>
       </div>
+      {user.profile && (
+        <Suspense fallback={<p>Loading revenue…</p>}>
+          <Earnings payments={rows.flatMap(p => p.payments)} />
+        </Suspense>
+      )}
       <section>
         <h2>Quick actions</h2>
         <div className="workspace-quick">
@@ -87,7 +96,7 @@ function Overview({ rows, user }) {
                 ['#clients', 'Client records'],
                 ['#hours', 'Availability'],
                 ['#messages', 'Messages'],
-                ['#billing', 'Billing'],
+                ['#billing', 'Payments'],
               ]
             : [
                 ['/search', 'Find a therapist'],
@@ -273,6 +282,7 @@ function Appointments({ p, user }) {
 }
 
 function Billing({ p, user }) {
+  if (user.profile) return <Payments practice={p} />
   return (
     <section>
       <h2 id={user.profile ? 'billing' : 'billing-' + p.slug}>
