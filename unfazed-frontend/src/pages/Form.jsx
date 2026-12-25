@@ -7,10 +7,12 @@ export function Form({ children, save, label = 'Save' }) {
     el.setAttribute('aria-describedby', id)
     const details = el.closest('details')
     if (details) details.open = true
+    setError(true)
     say(message)
   }
   const [busy, set] = useState(false),
     [msg, say] = useState('')
+  const [error, setError] = useState(false)
   return (
     <form
       aria-busy={busy}
@@ -26,6 +28,7 @@ export function Form({ children, save, label = 'Save' }) {
       onInput={(e) => {
         e.target.removeAttribute('aria-invalid')
         e.target.removeAttribute('aria-describedby')
+        setError(false)
         say('')
       }}
       onSubmit={async (e) => {
@@ -44,6 +47,7 @@ export function Form({ children, save, label = 'Save' }) {
           }
         }
         set(true)
+        setError(false)
         say('')
         try {
           say(
@@ -51,6 +55,7 @@ export function Form({ children, save, label = 'Save' }) {
               'Saved',
           )
         } catch (err) {
+          setError(true)
           say(err.message)
           const r = err.cause?.response?.data
           const field = r?.field || r?.errors?.[0]?.field
@@ -68,9 +73,10 @@ export function Form({ children, save, label = 'Save' }) {
         {children}
         <button>{busy ? 'Working…' : label}</button>
       </fieldset>
-      <p id={id} role="status">
+      <p id={id} role={error ? 'alert' : 'status'}>
         {msg} {/upgrade/i.test(msg) && <a href="/pricing">View plans</a>}
       </p>
     </form>
   )
 }
+
