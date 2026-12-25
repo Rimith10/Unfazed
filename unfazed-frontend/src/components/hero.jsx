@@ -2,7 +2,7 @@ import picture from '../assets/optimized/hero.webp'
 import { motion, useReducedMotion } from 'motion/react'
 import { ArrowRight } from 'lucide-react'
 
-function Hero({ academicRelease = false }) {
+function Hero({ role, academicRelease = false }) {
   const reduceMotion = useReducedMotion()
 
   return (
@@ -37,17 +37,17 @@ function Hero({ academicRelease = false }) {
 
           <p className="mt-7 text-lg md:text-xl text-gray-700 max-w-md leading-relaxed">
             {academicRelease
-              ? "Explore a simpler way to find therapists and schedule appointments."
+              ? role === "therapist" ? "Manage your appointments, client messages and practice in one place." : "Explore a simpler way to find therapists and schedule appointments."
               : "Professional, compassionate therapy that fits into your life."}
           </p>
 
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-7 mt-9">
 
             <a
-              href="#search"
+              href={role==='therapist'?'/dashboard':'#search'}
               className="group flex items-center gap-3 bg-forest text-white px-7 py-4 rounded-full hover:bg-primary hover:-translate-y-1 transition-all duration-300"
             >
-              Find a Therapist
+              {role==='therapist'?'Manage Practice':'Find a Therapist'}
 
               <ArrowRight
                 size={20}
@@ -55,12 +55,12 @@ function Hero({ academicRelease = false }) {
               />
             </a>
 
-            <a
-              href="#therapists"
+            {!role && <a
+              href="#therapists" 
               className="text-forest font-semibold border-b border-forest pb-1 hover:text-primary transition-colors"
             >
               I'm a Therapist
-            </a>
+            </a>}
 
           </div>
           {academicRelease && (

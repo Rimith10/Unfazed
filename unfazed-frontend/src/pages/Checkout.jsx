@@ -40,7 +40,7 @@ export function Checkout({ s, p }) {
             name: 'Unfazed · Test',
             modal: {
               ondismiss: () =>
-                say('Checkout closed. Retry before your reservation expires.'),
+                say('Checkout closed. Check billing or use the simulation below.'),
             },
             handler: async () => {
               say('Verifying payment…')
@@ -58,7 +58,7 @@ export function Checkout({ s, p }) {
             },
           })
           checkout.on('payment.failed', () =>
-            say('Payment failed. Please retry or release the reservation.'),
+            say('Payment failed. Retry or choose the separate simulation below.'),
           )
           checkout.open()
           return 'Check your payment status in billing.'
@@ -91,6 +91,17 @@ export function Checkout({ s, p }) {
           </Choice>
         </label>
       </Form>
+      {p.canSimulate && !p.demo && (
+        <details className="simulation">
+          <summary>QR or UPI unavailable? Try a simulation</summary>
+          <p>This confirms one session with a simulated invoice. No bank payment is recorded. Close Razorpay first.</p>
+          <Form label="Simulate one session & generate invoice" save={async()=>{
+            const result=await api('/checkout',{id:s._id,units:1,simulate:true})
+            if(result.paid) reload()
+            else throw Error('Check billing before trying again.')
+          }}/>
+        </details>
+      )}
       {p.demo && (
         <button
           type="button"

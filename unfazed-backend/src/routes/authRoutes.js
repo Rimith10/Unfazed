@@ -126,5 +126,10 @@ router.post('/send-otp', otpLimiter, pending, account, sendOTP)
 
 router.post('/verify-otp', verifyLimiter, pending, account, verifyOTP)
 
+const settings = require('../controllers/settings')
+const signedIn = require('../middleware/authMiddleware')
+router.post('/settings',authLimiter,signedIn,settings.update)
+router.post('/email-code',otpLimiter,signedIn,resetEmail,account,settings.send)
+router.post('/email-change',verifyLimiter,signedIn,resetEmail,account,settings.verify)
 module.exports = router
 

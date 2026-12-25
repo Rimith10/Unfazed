@@ -1,6 +1,17 @@
 import { Leaf, ArrowUp } from 'lucide-react'
 
-function Footer() {
+function Footer({role,compact}) {
+  const therapist=role==='therapist'
+  if (compact) return <footer className="site-end">
+    <nav aria-label="Footer">
+      <a href="/">Unfazed</a>
+      <a href={role ? '/dashboard' : '/#wellness'}>{role?'Dashboard':'Start Your Journey'}</a>
+      {therapist && <a href="/dashboard#hours">Availability</a>}
+      <a href="/#faq">Help Centre</a><a href="/#faq">FAQs</a>
+      <a href="/#privacy">Privacy Policy</a><a href="/#terms">Terms</a><a href="/#cookies">Cookies</a>
+    </nav>
+    <small>© {new Date().getFullYear()} Unfazed. All rights reserved.</small>
+  </footer>
   const sections = [
     {
       title: 'Platform',
@@ -16,7 +27,7 @@ function Footer() {
       links: [
         { name: 'Help Centre', href: '#faq' },
         { name: 'FAQs', href: '#faq' },
-        { name: 'Start Your Journey', href: '#wellness' }
+        { name: therapist?'Manage Practice':'Start Your Journey', href: therapist?'/dashboard':'#wellness' }
       ]
     }
   ]
@@ -66,7 +77,7 @@ function Footer() {
 
               <div className="flex flex-col gap-4">
 
-                {section.links.map((link) => (
+                {section.links.filter(l=>!(therapist && ['#search','#how-it-works'].includes(l.href)) && !(role && l.href==='#therapists')).map((link) => (
                   <a
                     key={link.name}
                     href={link.href}
@@ -81,17 +92,17 @@ function Footer() {
             </div>
           ))}
 
-          {/* Demo information */}
+          {/* Information */}
 
           <div>
             <h3 className="font-body uppercase text-sm font-semibold tracking-[0.18em] mb-6 text-sage">
-              Demo information
+              Information
             </h3>
 
             <div className="flex flex-col gap-4 text-sm text-white/70">
               <details id="privacy" open={location.hash==='#privacy'}><summary>Privacy Policy</summary>Intake v2. We process relevant details for scheduling and therapy services and share intake with the selected therapist. We remain responsible for protecting this information. Use fictional data only. Your practice sees your intake and messages. Clients see shared notes only.</details>
-              <details><summary>Demo terms</summary>This student project does not provide clinical care. All payments are simulated or in test mode.</details>
-              <details><summary>Cookies</summary>HTTP-only cookies keep your login and pending email verification connected to this browser. Log out to clear them.</details>
+              <details id="terms" open={location.hash==='#terms'}><summary>Terms</summary>Unfazed does not provide clinical care. All payments are simulated or in test mode.</details>
+              <details id="cookies" open={location.hash==='#cookies'}><summary>Cookies</summary>HTTP-only cookies keep your login and pending email verification connected to this browser. Log out to clear them.</details>
             </div>
           </div>
 

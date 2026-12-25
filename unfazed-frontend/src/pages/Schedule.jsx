@@ -1,3 +1,4 @@
+import Loading from '../Loading'
 import { Choice } from '../Choice'
 import { useEffect, useState } from 'react'
 import { api } from '../api'
@@ -236,7 +237,7 @@ export function Booking({ p, user }) {
       </>
     )
   if (user?.role === 'client' && returning === null)
-    return <p role="status">Checking booking details…</p>
+    return <Loading label="Checking booking details…"/>
   const calendar = (
     <div className="booking-date-layout">
       <Calendar
@@ -319,7 +320,7 @@ export function Booking({ p, user }) {
           <input type="hidden" name="time" value={slot} />
           <label><input type="checkbox" name="emailUpdates"/> Email me booking, payment and session updates</label>
           <p className="booking-notice">
-            Reserve for up to {p.holdMinutes} minutes. Complete test checkout or
+            Your therapist shares a private video link in Appointments after confirmation. Reserve for up to {p.holdMinutes} minutes. Complete test checkout or
             redeem a credit to confirm.
           </p>
           {!returning && (

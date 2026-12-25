@@ -1,0 +1,40 @@
+.account-pop, .portal details.account-pop {position:relative;z-index:55;padding:0;margin:0;border:0;background:transparent}
+.account-pop>summary,.portal .account-pop>summary {cursor:pointer;list-style:none;display:grid;place-items:center;background:#e3f0e6;color:#234a39;width:44px;height:44px;border-radius:50%;padding:0}
+.account-pop>summary::-webkit-details-marker {display:none}
+.account-pop>div {position:absolute;top:calc(100% + 9px);right:0;width:min(232px,78vw);padding:10px;border-radius:18px;background:white;color:#234a39;box-shadow:0 15px 48px #163d2824;border:1px solid #d7e5dc}
+.account-pop strong {display:block;padding:9px 12px;overflow-wrap:anywhere;border-bottom:1px solid #e2ebe4;margin-bottom:5px}
+.account-pop>div :is(a,button),.portal .account-pop>div :is(a,button) {display:flex;align-items:center;gap:10px;color:#234a39;background:transparent;text-decoration:none;margin:0;width:100%;border-radius:10px;min-height:44px;padding:8px 12px;font-size:14px;font-weight:500}
+.account-pop>div :is(a,button):hover,.portal .account-pop>div :is(a,button):hover {background:#eef5ef}
+.portal .password-row>div {position:relative}
+.portal .password-row input {padding-right:52px;margin:0}
+.portal .password-row button {position:absolute;right:2px;top:50%;transform:translateY(-50%);display:grid;place-items:center;background:transparent;color:#386658;padding:0;width:44px;height:44px;margin:0}
+.portal .password-row button:hover {background:#dcede4}
+.portal .account-settings details,.portal .session-tools,.portal .simulation {margin:16px 0;padding:16px;border-radius:14px;background:#f6f9f5;overflow-wrap:anywhere}
+.portal .session-tools .portal-action {gap:9px}
+.portal .rating-pick {display:flex;flex-wrap:wrap;margin:8px 0}
+.portal .rating-pick button {display:grid;place-items:center;color:#a36906;background:transparent;margin:0;padding:0;width:42px}
+.portal .rating-pick button:hover {background:#fff2cd}
+.portal .review-stars {font-size:1.25rem;color:#9d6300;letter-spacing:2px}
+.portal .practice-chat [role=log] {height:clamp(210px,46dvh,510px);max-height:none;overflow-wrap:anywhere;gap:7px;background:#edf3ed;overscroll-behavior:contain}
+.portal .practice-chat .bubble {flex:none;width:fit-content;max-width:min(82%,34rem);padding:9px 14px 7px;white-space:pre-wrap;font-size:.96rem;line-height:1.55;box-shadow:0 1px 2px #233a2c12}
+.portal .bubble.outgoing {align-self:flex-end;margin-left:auto;border-radius:18px 18px 4px 18px;background:#cfe9d6;color:#153d2b}
+.portal .bubble.incoming {align-self:flex-start;margin-right:auto;border-radius:18px 18px 18px 4px;background:white;color:#233a2c}
+.portal .bubble small {display:block;text-align:right;font-size:.71rem;margin-top:3px;color:#456356}
+.portal .chat-day {align-self:center;margin:6px auto;background:#ffffffc9;padding:4px 12px;border-radius:30px;font-size:.76rem}
+.portal .practice-chat form fieldset {display:flex;align-items:end;gap:8px}
+.portal .practice-chat form fieldset label {flex:1;min-width:0;margin:0}
+.portal .practice-chat form fieldset button {margin:0;min-width:68px}
+.site-end {background:#203d30;color:#f8f9f5;text-align:center;padding:24px 16px}
+.site-end nav {display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;font-size:.88rem;margin-bottom:10px}
+.site-end a {padding:6px 0}
+.site-end a:hover {text-decoration:underline}
+.site-end small {color:#cee1d0}
+.portal-scroll {display:flex;flex-direction:column}
+.portal-scroll>.portal {flex:1 0 auto}
+.portal [role=status] {color:#386658}
+.wait-toast,.portal .wait-toast[role=status] {position:fixed;z-index:75;left:50%;top:24px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;max-width:90vw;width:max-content;padding:14px 22px;background:#fff;color:#203d30;border:1px solid #dae8dc;border-radius:30px;box-shadow:0 8px 34px #163d2824;pointer-events:none;font-size:14px}
+.wait-toast span {width:18px;height:18px;border:2px solid #cfe6d6;border-top-color:#23563e;border-radius:50%;animation:waitspin .8s linear infinite}
+@keyframes waitspin {to {transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.wait-toast span{animation:none}}
+@media(max-width:520px){.portal .account-pop{margin-left:auto}.portal .portal-top{gap:8px}.portal .portal-top>a:not(.portal-brand){order:3}.portal .rating-pick button{width:36px}.portal .session-tools{padding:10px}}
+.portal-scroll > .portal {width:100%}

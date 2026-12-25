@@ -2,7 +2,7 @@ import picture from '../assets/optimized/wellness.webp'
 import { motion, useReducedMotion } from 'motion/react'
 import { ArrowRight, Leaf } from 'lucide-react'
 
-function Wellness() {
+function Wellness({therapist}) {
   const reduceMotion = useReducedMotion()
 
   return (
@@ -52,10 +52,10 @@ function Wellness() {
           </p>
 
           <a
-            href="#search"
+            href={therapist?'/dashboard#hours':'#search'}
             className="group inline-flex items-center gap-3 bg-forest text-white px-8 py-4 rounded-full mt-9 hover:bg-primary motion-safe:hover:-translate-y-1 transition-all duration-300"
           >
-            Start Your Journey
+            {therapist?'Manage availability':'Start Your Journey'}
 
             <ArrowRight
               size={20}

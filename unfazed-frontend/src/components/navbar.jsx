@@ -1,24 +1,20 @@
 import { Badge } from './Beta'
-import { api } from '../api'
-import { useState, useEffect } from 'react'
+import AccountMenu from './AccountMenu'
+import { useState } from 'react'
 import { Leaf, Menu, X } from 'lucide-react'
 
-function Navbar({ beta = false, ready = true }) {
+function Navbar({ beta = false, user }) {
   const [open, setOpen] = useState(false)
 
-  const [signed, setSigned] = useState(false)
-  useEffect(() => {
-    if (!ready) return
-    api('/auth/me')
-      .then(() => setSigned(true))
-      .catch(() => setSigned(false))
-  }, [ready])
+  const signed = !!user
+  const therapist = user?.role === 'therapist'
   const links = [
     { name: 'Find a Therapist', href: '#search' },
     { name: 'How It Works', href: '#how-it-works' },
     { name: 'For Therapists', href: '#therapists' },
     { name: 'Pricing', href: '/pricing' },
-  ]
+  ].filter(l=>!(therapist && ['#search','#how-it-works'].includes(l.href)) && !(user?.role==='client' && ['#therapists','/pricing'].includes(l.href)))
+  if(therapist) links.unshift({name:'Manage Practice',href:'/dashboard'})
 
   return (
     <header
@@ -58,7 +54,7 @@ function Navbar({ beta = false, ready = true }) {
 
         <div className="hidden lg:flex items-center gap-6">
           {signed ? (
-            <a href="/dashboard">Dashboard</a>
+            therapist ? <a href="/dashboard#appointments">Appointments</a> : <a href="/dashboard">Dashboard</a>
           ) : (
             <>
               <button
@@ -78,6 +74,7 @@ function Navbar({ beta = false, ready = true }) {
           )}
         </div>
 
+        {signed && <AccountMenu user={user}/>}
         <button
           className="lg:hidden"
           onClick={() => setOpen(!open)}
@@ -97,7 +94,7 @@ function Navbar({ beta = false, ready = true }) {
           ))}
 
           {signed ? (
-            <a href="/dashboard">Dashboard</a>
+            therapist ? <a href="/dashboard#appointments">Appointments</a> : <a href="/dashboard">Dashboard</a>
           ) : (
             <>
               <a href="/login">Log in</a>

@@ -1,3 +1,5 @@
+import { Settings as AccountSettings } from './Settings'
+import { Password } from './Password'
 import { useEffect, useState } from 'react'
 import {
   LayoutDashboard,
@@ -7,7 +9,7 @@ import {
   Users,
   Clock,
   UserRound,
-  Settings,
+  Settings, Star,
   Search,
 } from 'lucide-react'
 import { Form } from './Form'
@@ -32,13 +34,14 @@ function Account({ user, beta }) {
       ) : (
         <p>{user.email}</p>
       )}
+      {!beta && <AccountSettings user={user}/> }
       {user.canDelete && (
         <details>
-          <summary>Delete test account</summary>
+          <summary>Delete account</summary>
           <p>
-            Permanent for this session. Upcoming appointments and holds will be
+            This is permanent. Upcoming appointments and holds will be
             cancelled. Your profile, intake and conversations will be removed.
-            Anonymized session and payment records remain until shutdown.
+            Session and payment records remain without your profile details.
           </p>
           <Form
             label="Permanently delete my account"
@@ -47,18 +50,12 @@ function Account({ user, beta }) {
               location.replace('/')
             }}
           >
-            <label>
-              Current password
-              <input
-                type="password"
-                name="password"
+            <Password label="Current password" name="password"
                 required
-                autoComplete="current-password"
-              />
-            </label>
+                autoComplete="current-password" />
             <label>
               <input type="checkbox" name="confirm" required /> I understand and
-              want to delete my test account.
+              want to delete my account.
             </label>
           </Form>
         </details>
@@ -90,6 +87,7 @@ function Workspace({ user, beta }) {
       ? [
           ['clients', 'Clients', Users],
           ['hours', 'Availability', Clock],
+          ['reviews','Reviews',Star],
         ]
       : []),
     ['messages', 'Messages', MessageCircle],

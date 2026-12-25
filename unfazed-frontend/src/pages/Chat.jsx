@@ -1,9 +1,13 @@
 import { useState, useEffect, useRef } from 'react'
 import { api, base } from '../api'
-import { local } from './utils'
+import { Fragment } from 'react'
+import Loading from '../Loading'
 import { Form } from './Form'
 import { io } from 'socket.io-client'
 export function Chat({ slug, client = '', expanded = false }) {
+  const log=useRef(null)
+  const follow=useRef(true)
+  const [loaded,ready]=useState(false)
   const [typing, show] = useState(false),
     panel = useRef(null),
     last = useRef(0)
@@ -33,28 +37,38 @@ export function Chat({ slug, client = '', expanded = false }) {
         timer = setTimeout(() => show(false), 2000)
       }
     })
-    const refresh = () =>
-      api('/chat?' + new URLSearchParams({ slug, client }))
+    let sequence=0
+    const refresh = () => {
+      const request=++sequence
+      return api('/chat?' + new URLSearchParams({ slug, client }))
         .then((rows) => {
-          if (active) {
+          if (active && request===sequence) {
+            ready(true)
             set(rows)
             fail('')
           }
         })
-        .catch((e) => fail(e.message))
+        .catch((e) => {if(active && request===sequence) fail(e.message)})
+    }
+    const poll=setInterval(()=>{if(!document.hidden && !socket.connected) refresh()},10000)
     socket
       .on('connect', refresh)
       .on('messages', refresh)
       .on('connect_error', () =>
-        fail('Realtime unavailable. Refresh for updates.'),
+        fail('Reconnecting…'),
       )
     refresh()
     return () => {
       active = false
+      clearInterval(poll)
       clearTimeout(timer)
       socket.disconnect()
     }
   }, [slug, client])
+  useEffect(()=>{
+    if (follow.current && log.current) log.current.scrollTop=log.current.scrollHeight
+  },[messages])
+  const day=t=>new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})
   const sender = client ? 'therapist' : 'client'
   useEffect(() => {
     const element = panel.current
@@ -80,35 +94,34 @@ export function Chat({ slug, client = '', expanded = false }) {
   return (
     <details
       ref={panel}
+      onToggle={e=>{if(e.currentTarget.open && log.current) log.current.scrollTop=log.current.scrollHeight}}
       className="practice-chat"
       open={expanded || undefined}
     >
       <summary>Practice chat</summary>
-      <div role="log">
-        {messages.length
-          ? messages.map((m) => (
-              <p
-                className={
-                  'chat-message ' +
-                  (m.from === sender
-                    ? 'chat-own'
-                    : 'chat-other')
-                }
-                key={m._id}
-              >
-                <strong>{m.from}</strong> · {local(m.sent)}
-                <br />
-                {m.body} {m.from === sender && <small>{m.readAt ? '✓✓ Read' : '✓ Sent'}</small>}
-              </p>
-            ))
-          : 'No messages yet.'}
+      <div role="log" ref={log} onScroll={e=>{
+        const el=e.currentTarget
+        follow.current=el.scrollHeight-el.scrollTop-el.clientHeight<50
+      }}>
+        {!loaded && !error && <Loading label="Loading messages…"/>}
+        {loaded && !messages.length && <small>No messages yet.</small>}
+        {messages.map((m,i)=><Fragment key={m._id}>
+          {(!i || day(messages[i-1].sent)!==day(m.sent)) && <small className="chat-day">{day(m.sent)}</small>}
+          <div className={'bubble '+(m.from===sender?'outgoing':'incoming')}>
+            <span className="sr-only">{m.from===sender?'You':m.from}</span>
+            <span dir="auto">{m.body}</span>
+            <small>{new Date(m.sent).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}
+              {m.from===sender && (m.readAt?' · ✓✓ Read':' · ✓ Sent')}</small>
+          </div>
+        </Fragment>)}
       </div>
       {typing && <small role="status">Typing…</small>}
-      {error}
+      {error && <small>{error} <button onClick={()=>location.reload()}>Reconnect</button></small>}
       <Form
         label="Send"
         save={async (d, form) => {
           await api('/chat', { ...d, slug, client })
+          follow.current=true
           form.reset()
           set(await api('/chat?' + new URLSearchParams({ slug, client })))
           return 'Sent'

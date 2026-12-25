@@ -43,6 +43,8 @@ const SessionNote = {
 const intake = require('./services/intake')
 const revenue = require('./services/revenue')
 const Session = {
+  meeting: String,
+  review: { rating: Number, comment: String, sent: Date },
   emailUpdates: Boolean,
   sample: Boolean,
   notes: [SessionNote],
@@ -272,6 +274,7 @@ router.get('/desk', async ({ user }, res) => {
       validDays: billing.config.validDays,
       sizes: billing.config.sizes,
       demo: !!res.app.locals.demo,
+      canSimulate: !!res.app.locals.academicRelease,
       payments: p.payments.filter(mine).map((pay) => {
         const data = pay.toObject()
         delete data.invoicePDF
@@ -295,6 +298,7 @@ router.get('/desk', async ({ user }, res) => {
         : [],
       sessions: p.sessions.filter(mine).map((s) => ({
         ...s.toObject(),
+        meeting: s.status === 'confirmed' && s.time+s.duration*60000>Date.now() ? s.meeting : undefined,
         status: expired(s) ? 'expired' : s.status,
         notes: s.notes.filter((n) => therapist || n.type === 'shared'),
       })),
@@ -399,6 +403,7 @@ router.post('/client', async ({ user, body: d }, res) => {
   await p.save()
   res.json({})
 })
+require('./services/appointments').register(router,{own,Practice,check,text,notices})
 router.post('/outcome', async ({ user, body: d }, res) => {
   const p = await own(user),
     s = p.sessions.id(text(d.id))
@@ -413,6 +418,7 @@ router.post('/outcome', async ({ user, body: d }, res) => {
     'Session has not started yet',
   )
   s.status = d.status
+  s.meeting = undefined
   notices.outcome(p, s)
   openings(p)
   await p.save()
@@ -458,10 +464,16 @@ router.post('/checkout', async (req, res) => {
   }
   check(billing.config.sizes.includes(units))
   let pay = p.payments.find((x) => x.session === s.id && x.status === 'pending')
+  const simulate = req.app.locals.academicRelease && d.simulate === true
+  if (simulate && pay) {
+    // A late provider capture goes to review, never into the simulated receipt.
+    pay.status = 'cancelled'
+    pay = null
+  }
   if (!pay) {
     const amount = s.fee * units * 100,
       platformFee = Math.round((amount * billing.config.feePercent) / 100)
-    const simulation = !!req.app.locals.demo
+    const simulation = !!req.app.locals.demo || !!simulate
     const order = await billing.order(amount, simulation)
     p.payments.push({
       client: user.id,

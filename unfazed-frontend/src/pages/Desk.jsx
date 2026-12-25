@@ -1,3 +1,4 @@
+import { Reviews, SessionTools } from './SessionTools'
 import Loading from '../Loading'
 import { Payments } from './Earnings'
 import { lazy, Suspense } from 'react'
@@ -43,6 +44,7 @@ function Overview({ rows, user }) {
                   ? 'Payment pending'
                   : 'Confirmed'}
               </p>
+              {next[0].s.meeting && <a className="portal-action" target="_blank" rel="noopener noreferrer" href={next[0].s.meeting}>Join session</a>}{' '}
               <a className="portal-action" href={'#agenda-' + next[0].p.slug}>
                 View appointment
               </a>
@@ -85,9 +87,14 @@ function Overview({ rows, user }) {
         </div>
       </div>
       {user.profile && (
-        <Suspense fallback={<p>Loading revenue…</p>}>
+        <Suspense fallback={<Loading label="Loading revenue…"/>}>
           <Earnings summary={rows[0]?.summary} />
         </Suspense>
+      )}
+      {!user.profile && appointments.some(({s})=>s.status==='completed'&&!s.review?.rating) && (
+        <section><h2>How was your session?</h2>
+          <a href="#appointments">Open Appointments and select Past to leave feedback</a>
+        </section>
       )}
       <section>
         <h2>Quick actions</h2>
@@ -118,6 +125,7 @@ function Overview({ rows, user }) {
           latest.map((e, i) => (
             <p className="workspace-update" key={e._id || i}>
               <strong>{e.title}</strong>
+              {e.session && <a href="#appointments"> · View appointments</a>}
               <br />
               <small>
                 {e.owner} · {local(e.due)}
@@ -133,7 +141,8 @@ function Overview({ rows, user }) {
 }
 
 function Messages({ p, user }) {
-  const [selected, setSelected] = useState('')
+  const storageKey = 'thread:'+user.id+':'+p.slug
+  const [selected, setSelected] = useState(()=>{try{return sessionStorage.getItem(storageKey)||''}catch{return ''}})
   const client = p.clients?.some((c) => c.client === selected)
     ? selected
     : p.clients?.[0]?.client
@@ -149,7 +158,10 @@ function Messages({ p, user }) {
               Choose a client
               <Choice
                 value={client}
-                onChange={(e) => setSelected(e.target.value)}
+                onChange={(e) => {
+                  setSelected(e.target.value)
+                  try {sessionStorage.setItem(storageKey,e.target.value)} catch { /* private browsing */ }
+                }}
               >
                 {p.clients.map((c) => (
                   <option key={c.client} value={c.client}>
@@ -190,7 +202,7 @@ function Appointment({ s, p, user }) {
         <strong>₹{s.fee}</strong>
         <span>
           {s.payment
-            ? p.demo
+            ? p.demo || receipts.some(x=>x.simulation)
               ? 'Simulated payment'
               : 'Test payment'
             : 'Unpaid'}
@@ -199,6 +211,7 @@ function Appointment({ s, p, user }) {
       {s.status === 'reserved' && (
         <p>Awaiting payment until {local(s.holdUntil)}</p>
       )}
+      <SessionTools s={s} therapist={!!user.profile}/>
       {!s.payment && !user.profile && <Checkout s={s} p={p} />}
       {s.payment && !user.profile && (
         <div className="session-links">
@@ -365,6 +378,7 @@ export function Desk({ user, view }) {
         rows.map((p) => (
           <div key={p.slug}>
             {view === 'appointments' && <Appointments p={p} user={user} />}
+            {view === 'reviews' && user.profile && <Reviews sessions={p.sessions}/>}
             {view === 'messages' && <Messages p={p} user={user} />}
             {view === 'billing' && <Billing p={p} user={user} />}
             {view === 'hours' && user.profile && (

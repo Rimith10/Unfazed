@@ -41,21 +41,3 @@ button {
   }
 }
 
-.loading-card {
-  width: min(92%, 52rem);
-  margin: 2rem auto;
-  padding: clamp(1.25rem, 4vw, 2.5rem);
-  color: #386658;
-  background: #fff;
-  border: 1px solid #dcede4;
-  border-radius: 1.5rem;
-}
-.loading-card span {
-  display: block;
-  margin-top: 1.25rem;
-  height: .9rem;
-  border-radius: 1rem;
-  background: #eaf1e9;
-}
-.loading-card span:first-child { width: 42%; height: 1.5rem }
-.loading-card span:last-child { width: 70% }

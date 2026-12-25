@@ -42,3 +42,9 @@ test('Existing deep links retain their destination and role separation', () => {
   assert.equal(upcoming({ status: 'cancelled', time: 1001 }, 1000), false)
   assert.equal(upcoming({ status: 'reserved', time: 1000 }, 1000), false)
 })
+test('Reviews are therapist-only and in-progress sessions stay available',()=>{
+  assert.equal(workspaceView('#reviews',true),'reviews')
+  assert.equal(workspaceView('#reviews',false),'overview')
+  assert(upcoming({status:'confirmed',time:1000,duration:45},2000))
+  assert(!upcoming({status:'confirmed',time:1000,duration:45},2701000))
+})

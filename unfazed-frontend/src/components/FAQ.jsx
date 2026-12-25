@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Plus, Minus } from 'lucide-react'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 
-function FAQ() {
+function FAQ({role}) {
   const [activeIndex, setActiveIndex] = useState(null)
   const reduceMotion = useReducedMotion()
 
@@ -28,6 +28,10 @@ function FAQ() {
       answer: 'You can explore therapists according to the languages listed on their profiles.'
     },
     {
+      question: 'How do video sessions work?',
+      answer: 'Once a booking is confirmed, the therapist shares a Google Meet or Zoom link in Appointments. Both participants can use Join session without exchanging phone numbers.'
+    },
+    {
       question: 'What can the AI assistant help me with?',
       answer: 'Cosmos is a scripted demo that helps with platform navigation, booking queries and support requests. It will not provide diagnosis or treatment.'
     }
@@ -51,7 +55,7 @@ function FAQ() {
 
         <div className="space-y-4">
 
-          {questions.map((item, index) => (
+          {questions.filter((_,i)=>role==='therapist' ? ![0,3,4].includes(i) : role!=='client'||i!==3).map((item, index) => (
             <div
               key={item.question}
               className="border border-[#DDE4D9] rounded-2xl overflow-hidden bg-white/50 hover:border-primary transition-colors"

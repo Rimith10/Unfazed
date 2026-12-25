@@ -27,7 +27,7 @@ const suggestions = [
   'Join as a therapist'
 ]
 
-function AIAssistant({feedback}) {
+function AIAssistant({feedback,role}) {
 
   const [open, setOpen] = useState(false)
   const [input, setInput] = useState('')
@@ -79,6 +79,8 @@ function AIAssistant({feedback}) {
   // Predefined assistant responses
 
   function getReply(message) {
+    if (role==='therapist' && /book|session|therapist|client/i.test(message))
+      return 'Open Appointments to share a video link or update a session. Your Reviews tab shows completed-session feedback.'
 
     const text = message.toLowerCase().trim()
 
@@ -454,7 +456,7 @@ function AIAssistant({feedback}) {
 
             <div className="flex flex-wrap gap-2 px-4 py-3 bg-white shrink-0">
 
-              {suggestions.map((question) => (
+              {suggestions.filter((_,i)=>role==='therapist'?i===1:!role||i!==3).map((question) => (
 
                 <button
                   key={question}

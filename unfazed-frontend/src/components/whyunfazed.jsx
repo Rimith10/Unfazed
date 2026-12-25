@@ -2,7 +2,7 @@ import picture from '../assets/optimized/why-unfazed.webp'
 import { motion, useReducedMotion } from 'motion/react'
 import { CalendarDays, Lock, Languages, Wallet } from 'lucide-react'
 
-function WhyUnfazed() {
+function WhyUnfazed({therapist}) {
   const reduceMotion = useReducedMotion()
 
   const features = [
@@ -19,7 +19,7 @@ function WhyUnfazed() {
     {
       icon: Languages,
       title: 'Multilingual support',
-      description: 'Find a therapist who speaks your preferred language.'
+      description: therapist ? 'Share the languages you speak with clients.' : 'Find a therapist who speaks your preferred language.'
     },
     {
       icon: Wallet,

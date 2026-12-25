@@ -1,7 +1,7 @@
-import { lazy, Suspense, useState, useEffect } from 'react'
+import { lazy, Suspense } from 'react'
 import { Leaf } from 'lucide-react'
 import { Badge } from './components/Beta'
-import { api } from './api'
+import AccountMenu from './components/AccountMenu'
 import { path } from './pages/utils'
 import { Auth } from './pages/Auth'
 import { Directory } from './pages/Directory'
@@ -9,50 +9,23 @@ import { Plans } from './pages/Plans'
 import Loading from './Loading'
 const Dashboard = lazy(() => import('./pages/Dashboard').then(m => ({default:m.Dashboard})))
 import './portal.css'
-export default function Portal({ beta }) {
-  const [user, set] = useState(),
-    [error, fail] = useState('')
-  useEffect(() => {
-    api('/auth/me')
-      .then((r) => set(r.therapist))
-      .catch((e) => {
-        if (e.cause?.response?.status !== 401) fail(e.message)
-        set(null)
-      })
-  }, [])
+export default function Portal({ beta, user, error }) {
+  const therapist=user?.role==='therapist'
   return (
     <main className="portal">
       <nav className="portal-top" aria-label="Main navigation">
         <a href="/" className="portal-brand">
           <Leaf size={26} aria-hidden="true" /> Unfazed {beta && <Badge />}
         </a>
-        <a href="/search">Find a Therapist</a>
-        {user ? (
-          <>
-            <a href="/dashboard">Dashboard</a>
-            <button
-              onClick={async () => {
-                try {
-                  await api('/auth/logout', {})
-                  location.assign('/')
-                } catch (e) {
-                  fail(e.message)
-                }
-              }}
-            >
-              Log out
-            </button>
-          </>
-        ) : (
-          <a href="/login">Log in</a>
-        )}
+        {therapist ? <a href="/dashboard#appointments">Appointments</a> : <a href="/search">Find a Therapist</a>}
+        {user ? <AccountMenu user={user}/> : <a href="/login">Log in</a>}
       </nav>
       {error && (
         <p role="alert">
           {error} <button onClick={() => location.reload()}>Retry</button>
         </p>
       )}
-      {!beta && <small>Student project · Use your email for verification and fictional practice details only</small>}
+      {!beta && ['signup','register'].includes(path) && <small>Use your email for verification and fictional practice details only.</small>}
       {['login', 'signup', 'register', 'verify'].includes(path) ? (
         beta ? (
           <section>
@@ -69,7 +42,7 @@ export default function Portal({ beta }) {
             </p>
           </section>
         ) : (
-          <Auth />
+          user ? <a href="/dashboard">Return to dashboard</a> : <Auth />
         )
       ) : path === 'dashboard' ? (
         <Suspense fallback={<Loading label="Loading your workspace…" />}>
@@ -78,7 +51,7 @@ export default function Portal({ beta }) {
       ) : path === 'pricing' ? (
         user === undefined ? <Loading /> : <Plans user={user} />
       ) : (
-        <Directory user={user} />
+        therapist ? <a href="/dashboard">Manage your practice</a> : <Directory user={user} />
       )}
     </main>
   )

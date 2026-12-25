@@ -1,3 +1,4 @@
+import { Password } from './Password'
 import { Choice } from '../Choice'
 import { useState } from 'react'
 import { api } from '../api'
@@ -45,12 +46,8 @@ export function Auth() {
               <input required name="otp" pattern="[0-9]{6}" maxLength={6}
                 inputMode="numeric" autoComplete="one-time-code" />
             </label>
-            <label>New password · 12 characters minimum
-              <input required name="password" type="password" minLength={12} autoComplete="new-password" />
-            </label>
-            <label>Confirm new password
-              <input required name="confirm" type="password" minLength={12} autoComplete="new-password" />
-            </label>
+            <Password label="New password · 12 characters minimum" required name="password"  minLength={12} autoComplete="new-password" />
+            <Password label="Confirm new password" required name="confirm"  minLength={12} autoComplete="new-password" />
           </>}
         </Form>
         {reset && <p><button type="button" onClick={() => go('forgot')}>
@@ -125,16 +122,11 @@ export function Auth() {
               Email
               <input name="email" maxLength={254} type="email" required />
             </label>
-            <label>
-              Password · 12 characters minimum
-              <input
-                name="password"
-                type="password"
+            <Password label="Password · 12 characters minimum" name="password"
+                
                 required
                 minLength={12}
-                autoComplete={register ? 'new-password' : 'current-password'}
-              />
-            </label>
+                autoComplete={register ? 'new-password' : 'current-password'} />
             {step === 'login' && (
               <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
                 <input type="checkbox" name="remember" style={{ accentColor: '#203d30' }} />
