@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { api } from '../api'
 import { path, local } from './utils'
+import { zone } from './calendar'
 import { Booking } from './Schedule'
 import SearchBar from '../components/searchbar'
 export function Directory({ user }) {
@@ -8,14 +9,13 @@ export function Directory({ user }) {
   const [data, set] = useState(),
     [error, fail] = useState('')
   useEffect(() => {
+    const filters = new URLSearchParams(location.search)
+    filters.set('tz', zone)
     api(
       '/profiles' +
         (search
           ? '?' +
-            new URLSearchParams([
-              ...new URLSearchParams(location.search),
-              ['tz', 'Asia/Kolkata'],
-            ])
+            filters
           : '?slug=' + encodeURIComponent(path)),
     )
       .then((rows) => {

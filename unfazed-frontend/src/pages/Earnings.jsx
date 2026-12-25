@@ -18,13 +18,11 @@ export function Payments({ practice }) {
   const [filter, choose] = useState('All')
   const rows = ledger(practice)
   const visible = rows.filter(r => filter === 'All' || r.status === filter)
-  const paid = practice.payments.filter(p => p.status === 'paid')
-  const total = key => paid.reduce((sum, p) => sum + p[key], 0)
   return (
     <section className="income" id="billing">
       <h2>Payment history</h2>
       <small>All time · Test payments only · Packages counted once at purchase</small>
-      <Breakdown gross={total('amount')} fees={total('platformFee')} net={total('net')} />
+      {practice.summary && <Breakdown {...practice.summary.total} />}
       <div className="workspace-switch" role="group" aria-label="Filter bookings by payment">
         {['All', 'Paid', 'Unpaid', 'Review', 'Closed'].map(k => (
           <button key={k} aria-pressed={k === filter} onClick={() => choose(k)}>{k}</button>

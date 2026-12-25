@@ -40,7 +40,10 @@ const SessionNote = {
   body: String,
   created: Date,
 }
+const intake = require('./services/intake')
+const revenue = require('./services/revenue')
 const Session = {
+  emailUpdates: Boolean,
   sample: Boolean,
   notes: [SessionNote],
   holdUntil: Number,
@@ -70,6 +73,8 @@ const Practice = mongoose.model(
       betaExpiresAt: { type: Date, select: false },
       hours: Object,
       questions: [String],
+      intakeFields: [mongoose.Schema.Types.Mixed],
+      emailWaiters: [String],
       waiters: [String],
       messages: [Message],
       events: [notices.event],
@@ -126,13 +131,16 @@ router.get('/profiles', async (req, res) => {
   for (const u of people) {
     const { _id, ...profile } = u
     if (when || slug) {
-      const p = await Practice.findById(_id),
+      const p = await Practice.findById(_id)
+        .select('hours questions intakeFields sessions.time sessions.status sessions.duration sessions.buffer sessions.holdUntil')
+        .lean(),
         times = slots(p)
       if (when && !matches(times, when, req.query.tz)) continue
       if (slug)
         Object.assign(profile, {
           holdMinutes: billing.config.holdMinutes,
           times,
+          fields: intake.fields(p),
           questions: p?.questions || [],
           duration: p?.hours?.duration,
         })
@@ -145,6 +153,7 @@ const { Tier, canAccess } = require('./services/entitlements')
 router.get('/plans', async (req, res) =>
   res.json(await Tier.find().sort({ monthly: 1 })),
 )
+router.get('/share/:slug', require('./services/share')(User, published))
 router.use(protect)
 router.use((req, res, next) => {
   req.user = req.therapist
@@ -179,8 +188,9 @@ async function own(user) {
 function openings(p) {
   if (!p.waiters.length || !slots(p).length) return
   for (const client of p.waiters)
-    notices.notify(p, { client }, 'A slot opened · visit the practice to book')
+    notices.notify(p, { client, emailUpdates: p.emailWaiters.includes(client) }, 'A slot opened · visit the practice to book')
   p.waiters = []
+  p.emailWaiters = []
 }
 router.post('/waitlist', async ({ user, body, scope }, res) => {
   check(user.role === 'client', 'Client only', 403)
@@ -193,6 +203,8 @@ router.post('/waitlist', async ({ user, body, scope }, res) => {
   const p =
     (await Practice.findById(owner.id)) || new Practice({ _id: owner._id })
   check(!slots(p).length, 'Slots are open. Refresh to book.')
+  p.emailWaiters = p.emailWaiters.filter(id=>id !== user.id)
+  if (body.emailUpdates === 'on') p.emailWaiters.push(user.id)
   if (!p.waiters.includes(user.id)) p.waiters.push(user.id)
   await p.save()
   res.json({})
@@ -203,7 +215,9 @@ router.post('/questions', async ({ user, body }, res) => {
     Array.isArray(body.questions) && body.questions.length <= 8,
     'Up to eight questions',
   )
-  p.questions = body.questions.map((q) => text(q, 120))
+  const specs = intake.normalize(body.questions)
+  p.questions = specs.map(q=>q.label)
+  p.intakeFields = body.questions.some(x=>typeof x !== 'string') ? specs : []
   await p.save()
   res.json({})
 })
@@ -242,9 +256,9 @@ router.get('/desk', async ({ user }, res) => {
       owner: owner.name,
       closed: !owner.isActive,
       ...(therapist
-        ? { questions: p.questions, hours: p.hours, times: slots(p) }
+        ? { summary: await revenue(Practice,p._id), fields: intake.fields(p), questions: p.questions, hours: p.hours, times: slots(p) }
         : {}),
-      events: p.events.filter((e) => mine(e) && e.due <= Date.now()),
+      events: p.events.filter((e) => mine(e) && e.due <= Date.now()).map(({_id,client,session,title,due})=>({_id,client,session,title,due})),
       validDays: billing.config.validDays,
       sizes: billing.config.sizes,
       demo: !!res.app.locals.demo,
@@ -318,10 +332,7 @@ router.post('/book', async (req, res) => {
       s == null || (typeof s === 'string' && !s.trim()) ? '' : text(s, max)
     p.clients.push({
       consent: true,
-      answers: p.questions.map((label, i) => ({
-        label,
-        value: optional(d['answer' + i], 500),
-      })),
+      answers: intake.answers(p,d),
       client: user.id,
       name: user.name,
       age: +d.age,
@@ -339,6 +350,7 @@ router.post('/book', async (req, res) => {
   } else record.status = 'active'
   const { duration, buffer } = p.hours
   p.sessions.push({
+    emailUpdates: d.emailUpdates === 'on',
     client: user.id,
     name: user.name,
     service: d.service,
@@ -484,6 +496,7 @@ router.post('/release', async ({ user, body }, res) => {
     403,
   )
   s.status = 'cancelled'
+  notices.outcome(p,s)
   for (const pay of p.payments)
     if (pay.session === s.id && pay.status === 'pending')
       pay.status = 'cancelled'
@@ -721,5 +734,4 @@ router.get('/analytics', async ({ user }, res) => {
     demo: !!res.app.locals.demo,
   })
 })
-module.exports = { router, Practice, User, check, text }
-
+module.exports = { openings, router, Practice, User, check, text }

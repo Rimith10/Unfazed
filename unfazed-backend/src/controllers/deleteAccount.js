@@ -41,6 +41,7 @@ module.exports = async function deleteAccount(req, res) {
   for (const p of practices) {
     const remove = (x) => owner || x.client === id
     p.clients = p.clients.filter((x) => !remove(x))
+    p.emailWaiters = p.emailWaiters.filter(x=>!owner && x !== id)
     p.waiters = p.waiters.filter((x) => !owner && x !== id)
     for (const key of ['messages', 'events'])
       p[key] = p[key].filter((x) => !remove(x))

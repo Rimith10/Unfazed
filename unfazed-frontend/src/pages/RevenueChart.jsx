@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { AreaChart, Area, XAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
-import { earnings, rupees } from './paymentData'
+import { rupees } from './paymentData'
 import { Breakdown } from './Earnings'
 
-export default function Earnings({ payments }) {
+export default function Earnings({ summary }) {
   const [weekly, set] = useState(false)
-  const data = earnings(payments, weekly)
+  if (!summary) return <p>Revenue summary unavailable.</p>
+  const data = weekly ? summary.week : summary.month
   const total = key => data.reduce((sum, b) => sum + b[key], 0)
   return (
     <section className="income">
@@ -43,4 +44,3 @@ export default function Earnings({ payments }) {
     </section>
   )
 }
-

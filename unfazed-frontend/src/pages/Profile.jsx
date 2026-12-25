@@ -1,12 +1,19 @@
+import { useState } from 'react'
 import { api } from '../api'
 
 import { Form } from './Form'
 export function Editor({ user }) {
   const p = user.profile
+  const [message, show] = useState('')
+  const link = location.origin + '/api/share/' + encodeURIComponent(user.slug)
   return (
     <section>
       <h2 id="profile">Practice profile</h2>
       {p.isProfileComplete && <a href={'/' + user.slug}>View /{user.slug}</a>}
+      {p.isProfileComplete && <div><button type="button" onClick={async () => {
+        try { await navigator.clipboard.writeText(link); show('Sharing link copied') }
+        catch { show(link) }
+      }}>Copy sharing link</button> <span role="status">{message}</span></div>}
       <Form
         label="Publish profile"
         save={async (d) => {

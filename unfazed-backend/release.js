@@ -43,7 +43,9 @@ async function main() {
   await require('./src/services/entitlements').configure()
   stage = 'starting HTTP service'
   const server = require('./src/realtime')(app, Number(process.env.PORT) || 10000, '0.0.0.0')
+  const stopMail = require('./src/services/mailQueue').start(require('./src/practice'))
   process.once('SIGTERM', () => {
+    stopMail()
     server.close(async () => { await mongoose.disconnect(); process.exit(0) })
   })
 }

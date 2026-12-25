@@ -1,3 +1,4 @@
+import { Intake } from './Intake'
 import { Choice } from '../Choice'
 import { useState } from 'react'
 import { api, base } from '../api'
@@ -6,7 +7,8 @@ import { Form } from './Form'
 import { Chat } from './Chat'
 import { Notes } from './Notes'
 export function Questions({ p }) {
-  const [items, set] = useState(p.questions)
+  const [items, set] = useState(p.fields || p.questions.map(label => ({label,type:'short',required:false,options:[]})))
+  const update = (i, changes) => set(items.map((x,j) => i === j ? {...x,...changes} : x))
   function move(from, to) {
     const copy = [...items]
     copy.splice(to, 0, ...copy.splice(from, 1))
@@ -41,14 +43,25 @@ export function Questions({ p }) {
               <label>
                 Question {i + 1}
                 <input
-                  value={q}
+                  value={q.label}
                   required
                   maxLength={120}
                   onChange={(e) =>
-                    set(items.map((x, j) => (i === j ? e.target.value : x)))
+                    update(i,{ label:e.target.value })
                   }
                 />
               </label>
+              <label>Answer format
+                <Choice value={q.type} onChange={e=>update(i,{type:e.target.value,options:[]})}>
+                  <option value="short">Short answer</option><option value="long">Paragraph</option>
+                  <option value="radio">Multiple choice (pick one)</option>
+                  <option value="dropdown">Dropdown</option><option value="checkbox">Checkbox</option>
+                </Choice>
+              </label>
+              {['radio','dropdown'].includes(q.type) && <label>Options (2–8, one per line)
+                <textarea required value={q.options.join('\n')} onChange={e=>update(i,{options:e.target.value.split('\n')})}/>
+              </label>}
+              <label><input type="checkbox" checked={q.required} onChange={e=>update(i,{required:e.target.checked})}/> Required</label>
               <button
                 type="button"
                 aria-label="Move up"
@@ -76,11 +89,14 @@ export function Questions({ p }) {
           <button
             type="button"
             disabled={items.length >= 8}
-            onClick={() => set([...items, ''])}
+            onClick={() => set([...items, {label:'',type:'short',required:false,options:[]}])}
           >
             Add question
           </button>
         </Form>
+        {!!items.length && <details><summary>Preview client form</summary>
+          <Intake fields={items} prefix="preview"/>
+        </details>}
       </details>
     </section>
   )

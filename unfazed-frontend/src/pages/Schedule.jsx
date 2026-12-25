@@ -1,10 +1,11 @@
 import { Choice } from '../Choice'
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import { Intake } from './Intake'
 import { local, clock, reload } from './utils'
 import { Form } from './Form'
 import {
-  dateKey,
+  zone, dateKey,
   groupAvailable,
   monthCells,
   monthOffset,
@@ -100,7 +101,7 @@ export function Hours({ p }) {
             <Choice name="time">
               {p.times.map((t) => (
                 <option key={t} value={t}>
-                  {local(t)}
+                  {local(t,'Asia/Kolkata')}
                 </option>
               ))}
             </Choice>
@@ -222,11 +223,13 @@ export function Booking({ p, user }) {
         {user?.role === 'client' ? (
           <Form
             label="Join waitlist"
-            save={async () => {
-              await api('/waitlist', { slug: p.slug })
+            save={async (d) => {
+              await api('/waitlist', { ...d, slug: p.slug })
               return 'Joined. Check your dashboard for openings.'
             }}
-          />
+          >
+            <label><input type="checkbox" name="emailUpdates"/> Email me when a slot opens</label>
+          </Form>
         ) : (
           <a href="/login">Client login for waitlist</a>
         )}
@@ -247,7 +250,7 @@ export function Booking({ p, user }) {
         chooseDay={(day) => select({ day, slot: days[day][0] })}
       />
       <div className="booking-times">
-        <h3>Available times · India time</h3>
+        <h3>Available times · {zone}</h3>
         {selectedDay ? (
           <>
             <div
@@ -285,7 +288,7 @@ export function Booking({ p, user }) {
   return (
     <div className="booking-flow">
       <h2>Book a consultation</h2>
-      <p>{p.duration} minutes · All times in IST</p>
+      <p>{p.duration} minutes · Times shown in {zone}</p>
       {user?.role === 'client' ? (
         <Form
           label="Reserve & continue to payment"
@@ -300,7 +303,7 @@ export function Booking({ p, user }) {
                 'This time is no longer available. Please choose another slot.',
               )
             }
-            await api('/book', { ...d, slug: p.slug, time: String(slot) })
+            await api('/book', { ...d, fields: p.fields, slug: p.slug, time: String(slot) })
             location.assign('/dashboard#agenda-' + p.slug)
           }}
         >
@@ -314,6 +317,7 @@ export function Booking({ p, user }) {
           </label>
           {calendar}
           <input type="hidden" name="time" value={slot} />
+          <label><input type="checkbox" name="emailUpdates"/> Email me booking, payment and session updates</label>
           <p className="booking-notice">
             Reserve for up to {p.holdMinutes} minutes. Complete test checkout or
             redeem a credit to confirm.
@@ -358,12 +362,7 @@ export function Booking({ p, user }) {
                 History (optional)
                 <textarea maxLength={1500} name="history" />
               </label>
-              {p.questions.map((q, i) => (
-                <label key={i}>
-                  {q} (optional)
-                  <input name={'answer' + i} maxLength={500} />
-                </label>
-              ))}
+              <Intake key={JSON.stringify(p.fields)} fields={p.fields || p.questions.map(label => ({label}))}/>
               <label>
                 <input required type="checkbox" name="consent" /> I consent to
                 processing my information for scheduling and therapy services
@@ -387,4 +386,3 @@ export function Booking({ p, user }) {
     </div>
   )
 }
-

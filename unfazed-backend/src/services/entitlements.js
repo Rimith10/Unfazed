@@ -9,22 +9,7 @@ const Tier = mongoose.model(
     monthly: Number,
   }),
 )
-const defaults = [
-  {
-    name: 'Starter',
-    clients: 3,
-    templates: false,
-    analytics: false,
-    monthly: 0,
-  },
-  {
-    name: 'Practice',
-    clients: 100,
-    templates: true,
-    analytics: true,
-    monthly: 799,
-  },
-]
+const defaults = require('../config/tiers.json')
 async function configure() {
   for (const d of defaults)
     if (!(await Tier.exists({ name: d.name }))) await Tier.create(d)

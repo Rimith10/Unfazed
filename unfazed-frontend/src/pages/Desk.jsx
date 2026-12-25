@@ -85,7 +85,7 @@ function Overview({ rows, user }) {
       </div>
       {user.profile && (
         <Suspense fallback={<p>Loading revenue…</p>}>
-          <Earnings payments={rows.flatMap(p => p.payments)} />
+          <Earnings summary={rows[0]?.summary} />
         </Suspense>
       )}
       <section>

@@ -11,9 +11,10 @@ import { workspaceView, upcoming } from './src/pages/workspace.js'
 test('Indian midnight, past and duplicate slots', () => {
   const now = Date.parse('2026-12-21T18:29:00Z')
   const next = Date.parse('2026-12-21T18:30:00Z')
-  assert.equal(dateKey(now), '2026-12-21')
-  assert.equal(dateKey(next), '2026-12-22')
-  assert.deepEqual(groupAvailable([next, next, now, now - 1, NaN], now), {
+  assert.equal(dateKey(next,'America/New_York'), '2026-12-21')
+  assert.equal(dateKey(now,'Asia/Kolkata'), '2026-12-21')
+  assert.equal(dateKey(next,'Asia/Kolkata'), '2026-12-22')
+  assert.deepEqual(groupAvailable([next, next, now, now - 1, NaN], now,'Asia/Kolkata'), {
     '2026-12-22': [next],
   })
 })

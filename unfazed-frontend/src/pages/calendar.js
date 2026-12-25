@@ -1,32 +1,37 @@
-const indiaDate = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Kolkata',
+export const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata'
+const dates = new Map()
+function formatter(timeZone) {
+ if (!dates.has(timeZone)) dates.set(timeZone, new Intl.DateTimeFormat('en-CA', {
+  timeZone,
   year: 'numeric',
   month: '2-digit',
   day: '2-digit',
-})
+}))
+ return dates.get(timeZone)
+}
 
-export function dateKey(time) {
+export function dateKey(time, timeZone = zone) {
   const parts = Object.fromEntries(
-    indiaDate.formatToParts(time).map((p) => [p.type, p.value]),
+    formatter(timeZone).formatToParts(time).map((p) => [p.type, p.value]),
   )
   return [parts.year, parts.month, parts.day].join('-')
 }
 
-export function timeLabel(time) {
+export function timeLabel(time, timeZone = zone) {
   return new Intl.DateTimeFormat('en-IN', {
-    timeZone: 'Asia/Kolkata',
+    timeZone,
     hour: 'numeric',
     minute: '2-digit',
-    hour12: true,
+    hour12: true, timeZoneName: 'shortOffset',
   }).format(time)
 }
 
-export function groupAvailable(times, now = Date.now()) {
+export function groupAvailable(times, now = Date.now(), timeZone = zone) {
   const result = {}
   for (const t of [...new Set(times.map(Number))]
     .filter((t) => Number.isFinite(t) && t > now)
     .sort((a, b) => a - b)) {
-    const key = dateKey(t)
+    const key = dateKey(t, timeZone)
     ;(result[key] ||= []).push(t)
   }
   return result
